@@ -9,12 +9,23 @@ const ctx=backdrop.getContext('2d')
 const style=document.createElement('style')
 style.textContent=`
 #rain{position:fixed;inset:0;width:100%;height:100%;margin:0;pointer-events:none;z-index:0;mask-image:linear-gradient(90deg,#000 0%,#000b 25%,#0009 50%,#000b 75%,#000)}
-main,header{position:relative;z-index:1}
+main{position:relative;z-index:1}
+body>header{position:sticky;top:0;z-index:10;box-shadow:0 5px 16px #03091055}
+html{scroll-padding-top:var(--vector-header,0px)}
+@media(max-height:500px) and (max-width:1100px){
+ body>header{padding:4px 10px;gap:4px}
+ body>header #source{order:0;width:auto;max-width:32%;min-height:34px;padding:4px}
+ body>header small.end{font-size:10px}
+ @media(max-width:620px){body>header small.end{font-size:0}body>header small.end:after{content:"PAPER";font-size:9px}}
+ body>header strong{margin-right:auto}
+ body>header nav a{min-height:34px}
+ #report #curve{height:clamp(115px,38svh,180px)}
+}
 body.fx article{background:rgba(14,22,32,.84)}
 @media(max-width:820px){
  #rain{mask-image:none;-webkit-mask-image:none}
  body.fx article{background:rgba(12,21,30,.74)}
- body.fx header{background:rgba(13,20,29,.83)}
+ body.fx header{background:#0d141d}
  body.fx main:has(#err){background:rgba(14,23,33,.88)}
  body.fx main{ text-shadow:0 1px 3px #070d15 }
 }
@@ -38,7 +49,14 @@ const control=document.createElement('button')
 control.id='fxToggle'
 control.type='button'
 control.innerHTML='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 3v6m0 4v2M8 6v11m5-15v5m0 4v2m4-8v10"/></svg><span>FX</span>'
-if($('header'))$('header').append(control)
+const topBar=$('header')
+if(topBar){
+ topBar.append(control)
+ const syncHeader=()=>document.documentElement.style.setProperty('--vector-header',(topBar.offsetHeight+8)+'px')
+ syncHeader()
+ if('ResizeObserver' in window)new ResizeObserver(syncHeader).observe(topBar)
+ else window.addEventListener('resize',syncHeader)
+}
 else{control.className='login';document.body.append(control)}
 let pref,enabled=false,frame=0,last=0,drops=[],width,height
 try{pref=localStorage.getItem('vector-effects')}catch{}
