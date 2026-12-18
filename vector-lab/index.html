@@ -6,6 +6,12 @@
 <style>
 body{font-family:system-ui,sans-serif;font-variant-numeric:tabular-nums}button,select,input{touch-action:manipulation}.mob{display:none}
 @media(max-width:820px){
+#report:not([hidden]){display:flex;flex-direction:column}
+#verdict{order:-2;margin:8px 0 12px}
+#curve{order:-1;height:clamp(150px,38svh,310px)}
+#stats{margin-top:12px}
+#method{order:1}
+#mc,#tests{order:2}
 header{padding:10px 14px;gap:8px}header strong{font-size:16px}header strong i{font-size:18px}nav{display:flex;flex-wrap:nowrap;overflow:auto;gap:0}nav button{flex:1;padding:10px 5px;font-size:12px;white-space:nowrap}header small{font-size:10px}#source{order:4;width:100%}main{padding:16px 12px calc(38px + env(safe-area-inset-bottom))}h1{font-size:20px}h2{font-size:16px;margin-bottom:8px}.row{gap:7px}section{gap:8px}section article{padding:11px;border-radius:12px}section b{font-size:clamp(15px,4.2vw,20px);margin-top:5px}input,select{font-size:16px;min-height:42px}#sort{max-width:62%;font-size:14px}#status{order:3;margin:0;width:100%}#status+button{margin-left:auto}.grid{gap:10px}canvas{height:235px}#info{line-height:1.55;min-height:36px}#terminal>article:nth-child(3){grid-row:2}.primary{width:100%;min-height:44px}#lab label{min-width:45%}#rank,#events{display:none}.mob{display:block}.bot{margin:0;border-bottom:1px solid #263341;color:#e3edf8;padding:12px 0}.bot summary{list-style:none;display:grid;grid-template-columns:1fr 22% auto;align-items:center;gap:6px;line-height:1.45}.bot summary::-webkit-details-marker{display:none}.bot summary svg{width:100%}.bot summary b{font-size:14px}.bot summary small{display:block;font-size:11px}.bot summary>div:last-child{text-align:right}.bot[open] summary{margin-bottom:10px}.bot[open] summary b{color:var(--g)}.more{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#172330;border-radius:10px;padding:10px;font-size:13px}.more small{display:block}.event{padding:12px 0;border-bottom:1px solid #25303d;font-size:13px}.event b{float:right}#openRows table,#closed table,#tests table,tbody{display:block}main aside tr:first-child{display:none}main aside tr{display:grid;grid-template-columns:1fr 1fr;padding:12px 0;border-bottom:1px solid #334355}main aside td{border:0;padding:5px;text-align:left;overflow-wrap:anywhere;white-space:normal}main aside td:before{display:block;content:attr(data-label);font:11px system-ui;color:#91a5bd}main aside td button{width:100%}#metrics article{min-width:0}}
 </style><style>
 header nav{display:grid;grid-template-columns:auto auto auto auto;gap:3px;overflow:visible}
@@ -91,7 +97,10 @@ function note(message,kind='dim'){
  $('resultStatus').className=kind
  $('resultStatus').textContent=message
 }
+let curveFrame=0
+function stopCurve(){cancelAnimationFrame(curveFrame);curveFrame=0}
 function resetTest(){
+ stopCurve()
  $('report').hidden=true
  $('run').textContent='Запустить тест'
  note(runs?'Параметры или свечи изменились. Запусти тест заново.':'Выбери пару и стратегию, затем нажми «Запустить тест».')
@@ -119,7 +128,12 @@ function runLab(){
  previousData=snapshot;previousSettings=params
  const time=new Date().toLocaleTimeString('ru-RU')
  note('✓ Тест №'+(++runs)+' завершён · '+time+' · '+names[idx]+'/USDT · '+$('strat').selectedOptions[0].textContent+(repeated?' · Те же свечи и параметры — результат совпадает.':''),'up')
- if(document.body.classList.contains('fx'))$('report').animate([{opacity:.35,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}],{duration:320,easing:'ease-out'})
+ const fx=document.body.classList.contains('fx')
+ if(innerWidth<=820)$('curve').scrollIntoView({block:'center',behavior:fx?'smooth':'instant'})
+ if(fx){
+ const items=document.querySelectorAll('#verdict,#stats article,#mc,#tests tr:nth-child(n+2):nth-child(-n+7)')
+ items.forEach((el,i)=>el.animate?.([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:480,delay:i*85,easing:'cubic-bezier(.2,.8,.25,1)',fill:'backwards'}))
+ }
  }catch(e){resetTest();note('Ошибка расчёта. Обнови данные и повтори тест.','down');console.error(e)}
  finally{btn.disabled=busy;btn.textContent=$('report').hidden?'Запустить тест':'Повторить тест'}
  }))
@@ -139,9 +153,48 @@ $('method').textContent=tf+' · '+date(a[51].t)+' — '+date(last(a).t)+' UTC ·
 $('stats').innerHTML=cards([['Стратегия',tag(cash/100-100)],['Купить и держать',tag(last(hold)/100-100)],['Макс. просадка',tag(dd*100)],['Плюсовых / всего',tr.filter(x=>x[2]>0).length+' / '+tr.length]])
 const diff=cash-last(hold)
 $('verdict').textContent='10 000 → '+fmt(cash)+' USDT · '+(Math.abs(diff)<.005?'Результат совпал с удержанием':(diff>0?'Лучше':'Хуже')+' удержания на '+fmt(Math.abs(diff))+' USDT')
-$('curve').hidden=false;renderCurve=()=>{let [c,w,h]=canvas('curve'),min=Math.min(...eq,...hold),max=Math.max(...eq,...hold)
-;[hold,eq].forEach((a,i)=>{c.fillStyle=c.strokeStyle=i?'#52e4b0':'#969aff';c.fillText(i?'Стратегия':'Удержание',i*105,14);c.beginPath();a.forEach((p,j)=>c.lineTo(j*(w-65)/(a.length-1),32+(max-p)/(max-min||1)*(h-55)));c.stroke();c.fillText(fmt(last(a)),w-62,32+(max-last(a))/(max-min||1)*(h-55)+i*12)})
-};renderCurve()
+$('curve').hidden=false;renderCurve=(play=false)=>{
+ stopCurve()
+ const [c,w,h]=canvas('curve'),min=Math.min(10000,...eq,...hold),max=Math.max(10000,...eq,...hold)
+ const right=w-74,y=p=>34+(max-p)/(max-min||1)*(h-56)
+ const lines=[hold,eq].map((values,i)=>({points:values.map(y),color:i?'#52e4b0':'#969aff',name:i?'Стратегия':'Удержание',label:fmt(last(values))}))
+ const labels=lines.map(l=>last(l.points))
+ if(Math.abs(labels[0]-labels[1])<16){
+ const mid=(labels[0]+labels[1])/2,offset=labels[0]<labels[1]?-8:8
+ labels[0]=mid+offset;labels[1]=mid-offset
+ }
+ let start
+ function draw(now){
+ if(tab!==1||$('report').hidden)return
+ start??=now
+ const progress=play&&document.body.classList.contains('fx')?Math.min(1,(now-start)/1650):1
+ const x=right*progress
+ c.clearRect(0,0,w,h)
+ c.fillStyle='#98afc525'
+ c.fillRect(0,y(10000),right,1)
+ if(progress<1)c.fillRect(x,26,1,h-36)
+ lines.forEach(({points,color,name,label},i)=>{
+ c.fillStyle=c.strokeStyle=color
+ c.fillText(name,i*105,14)
+ const n=points.length-1,at=n*progress,j=Math.floor(at),tip=points[j]+((points[j+1]??points[j])-points[j])*(at-j)
+ c.lineJoin='round';c.lineWidth=1.5
+ c.beginPath();c.moveTo(0,points[0])
+ for(let k=1;k<=j;k++)c.lineTo(right*k/n,points[k])
+ c.lineTo(x,tip);c.stroke()
+ c.save()
+ c.shadowColor=color;c.shadowBlur=progress<1?12:5
+ c.beginPath();c.arc(x,tip,progress<1?3.5:2.5,0,Math.PI*2);c.fill()
+ c.restore()
+ if(progress>.9){
+ c.globalAlpha=Math.min(1,(progress-.9)*10)
+ c.fillText(label,right+7,labels[i]+4,66)
+ c.globalAlpha=1
+ }
+ })
+ curveFrame=progress<1?requestAnimationFrame(draw):0
+ }
+ draw(performance.now())
+};renderCurve(true)
 if(tr.length>=5){let seed=123,sim=Array.from({length:2000},()=>tr.reduce(x=>x*(1+tr[Math.floor((seed=seed*16807%2147483647)/2147483647*tr.length)][2]),10000)).sort((a,b)=>a-b)
 $('mc').textContent='Монте-Карло · 2 000 случайных выборок с возвращением по '+tr.length+' сделок. Итоговый капитал P5 / P50 / P95 — '+[100,1000,1900].map(i=>fmt(sim[i])).join(' / ')+' USDT. Модель игнорирует зависимость сделок и не прогнозирует рынок.'}else $('mc').textContent='Меньше 5 сделок. Для симуляции недостаточно данных.'
 $('tests').innerHTML=table(['Вход UTC','Выход UTC','Результат','Капитал'],tr.reverse().map(x=>[x[0],x[1],tag(x[2]*100),fmt(x[3])]))}
