@@ -18,6 +18,28 @@ header nav a:active{background:#1b3d39}
  #source{order:4;width:100%}
 }
 @media(max-width:360px){header small.end{font-size:0}header small.end:after{content:"● PAPER";font-size:10px}header strong{font-size:14px}}
+#academy{margin:16px 0;border-color:#264c48;background:linear-gradient(115deg,#112629ed,#101823 60%);line-height:1.55}
+#academy h2{margin:0}#academy h3{margin:18px 0 8px;font-size:15px}
+#academy .row{gap:8px}#academy .dim,#academy small{color:#acbbcd}
+#studyMenu{margin:12px 0}#studyMenu button{font-size:13px}
+#academy section{margin-top:12px;gap:8px}
+#academy section div,.lesson{background:#0b141fba;border:1px solid #263844;padding:12px;border-radius:12px;overflow-wrap:anywhere;min-width:0}
+#academy section b{font-size:18px;margin:4px 0}
+#academy .lesson{margin:9px 0}#academy .lesson small{display:block}
+#academy .trial{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:8px;align-items:center;padding:11px 0;border-bottom:1px solid #273444;font-variant-numeric:tabular-nums}
+#academy .trial small{display:block}
+#academy .meter{height:4px;border-radius:5px;background:#233542;margin-top:8px}
+#academy .meter i{height:100%;display:block;background:var(--g);border-radius:5px}
+#academy a{color:#97c8ff}
+@media(max-width:680px){#academy .trial{grid-template-columns:1fr 1fr}#studyMenu{display:grid;grid-template-columns:1fr 1fr}#academy section b{font-size:15px}#academy section div{padding:9px}#academy .end{margin-left:0}}
+
+#academy .students{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px}
+.students button{text-align:left;min-width:0;background:#101c29}
+.students small{display:block;margin-top:8px}
+.dial{display:grid;place-items:center;position:relative;width:82px;height:82px;border-radius:50%;background:conic-gradient(var(--tone) var(--v),#27364a 0)}
+.dial:before{content:'';position:absolute;inset:7px;background:#0d1722;border-radius:50%}
+.dial b{position:relative;color:var(--tone);font:700 24px monospace}
+@media(max-width:680px){#academy .students .end{margin-left:auto}}
 </style><header><strong><i>◢</i> VECTOR</strong><nav aria-label="Разделы"><a href="arena.html" aria-current="page">Арена</a><a href="index.html#market" data-tab="0">Терминал</a><a href="index.html#lab-view" data-tab="1">Лаборатория</a><a href="index.html#journal" data-tab="2">Журнал</a></nav><small class="end up">PAPER ONLY · BTC/USD</small><button onclick="logout()">Выйти</button></header><script>
 async function logout(){const r=await fetch('/auth/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(r.ok)location.replace('/');else alert('Не удалось выйти. Повтори попытку.')}
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
@@ -26,7 +48,16 @@ document.addEventListener('visibilitychange',async()=>{if(!document.hidden){try{
 </script>
 <main><div class="row"><h1>Лига стратегий</h1><small id="status" class="end">Подключение…</small><button onclick="sync()">↻ Обновить</button></div><p class="dim"><span id="venue">BTC/USD</span> · 1 мин · 10 независимых счетов по $10 000</p>
 <section id="cards"></section><article style="margin:18px 0"><div class="row"><h2>Рейтинг</h2><select class="end" id="sort" onchange="paint()"><option>По капиталу</option><option>По просадке</option><option>По числу сделок</option></select></div><div class="mob" id="bots"></div><aside id="rank"></aside></article>
-<article><h2>Последние 100 закрытий</h2><div id="trades" class="mob"></div><aside id="events"></aside></article>
+<article id="academy">
+<div class="row"><h2><span class="up">◈</span> Академия</h2><small id="learnState" class="end">Подключение к архиву…</small></div>
+<div id="studyMenu" class="row"><button class="on">Обучение</button><button>Разбор бота</button><button>Эксперименты</button><button>Память</button></div>
+<select hidden id="student" aria-label="Стратегия" onchange="paintStudy()"></select>
+<div id="studyView"></div>
+<details><summary>Как проверяем результат и где лежат данные</summary>
+<p>Cloudflare · хранилище Арены · BTC/USD · UTC. Каждую минуту сохраняются свеча, сигналы, признаки, входы и закрытия. Старые закрытия вынесены отдельно. Данные терминала в браузере сюда не попадают.</p>
+<p>Модель направления сравнивает цену перед началом окна с ценой перед следующим окном. Проверяем независимые по времени отрезки без перекрытий внутри каждого горизонта. Модель стратегии учится по знаку результата после расходов. Прогноз фиксируется до получения результата. При разных источниках на концах окна пример пропускается. Brier — средняя квадратичная ошибка вероятности, меньше лучше. База — частота положительных исходов на предыдущих примерах со сглаживанием. Выборки связаны во времени, прошлое преимущество может исчезнуть.</p>
+<p>Входные признаки включают RSI, разницу EMA, волатильность, объём, импульс, время суток, число сигналов и признаки заголовков. Выводы по группам описывают совпадения, а не причину. Порог 50 примеров служит для запуска эксперимента и не подтверждает точность. Все сделки виртуальные.</p></details>
+</article><article><h2>Последние 100 закрытий</h2><div id="trades" class="mob"></div><aside id="events"></aside></article>
 <details open><summary>Правила лиги</summary>Только виртуальные покупки BTC. Сигнал по 80 предшествующим минутам, исполнение по открытию следующей свечи. Позиция 25% свободных средств. Стоп 2%, цель 4%. При касании обоих уровней внутри свечи сначала учитывается стоп. Модель расходов 0,15% за сторону. При просадке 15% новые входы блокируются. Графики показывают капитал за последние 48 часов с шагом 15 минут. Время в UTC.</details></main>
 <script>
 const $=id=>document.getElementById(id),usd=v=>'$'+v.toFixed(2),pct=x=>'<span class="'+(x<0?'down':'up')+'">'+(100*x).toFixed(2)+'%</span>',dt=t=>new Date(t*1000).toISOString().slice(0,16).replace('T',' ')
@@ -46,6 +77,145 @@ $('trades').innerHTML=s.log.map(x=>'<div class="event"><b class="'+(x.pnl<0?'dow
 table('rank',['Стратегия','Капитал','Доходность','Динамика','Макс. просадка','Победы','Сделки','Позиция'],a.map((b,i)=>[(i+1)+'　'+b.name,usd(b.value),pct(b.value/10000-1),spark(b),pct(-b.dd),b.count?pct(b.wins/b.count):'—',b.count,b.pos?'Long · '+usd(b.pos.entry):b.dd>=.15?'Стоп':'Ожидание']))
 table('events',['Свеча UTC','Стратегия','Вход','Выход','Причина','Итог'],s.log.map(x=>[dt(x.t),x.name,usd(x.entry),usd(x.out),x.action,usd(x.pnl)]))
 window.vectorAfter?.(previousRows,a.map(b=>b.name),s.price)}
-async function sync(){try{let r=await fetch('/api/league',{cache:'no-store'});if(r.status===401)return location.reload();if(!r.ok)throw Error();s=await r.json();$('venue').textContent=s.source||'BTC/USD';paint();let stale=Date.now()/1000-s.time>210;$('status').className='end '+(stale?'down':'up');$('status').textContent=s.time?(stale?'Данные устарели · ':'● Свеча · ')+dt(s.time)+' UTC':'Ожидание первого запуска'}catch{$('status').textContent='Нет связи с сервером лиги';$('status').className='end down'}}
+let knowledge=null,pane=0,reading=false
+const horizons=['15 мин','1 час','4 часа','24 часа']
+const trialNames={control:'Контроль',volume:'Объём',trend:'Тренд',adaptive:'Модель',news:'Новости'}
+const regimes={up:'Рост',down:'Снижение',flat:'Боковик',high:'Объём ≥ среднего',low:'Объём ниже среднего',oversold:'RSI < 30',hot:'RSI > 70',middle:'RSI 30–70',rumor:'Есть слухи',negative:'Негатив',positive:'Позитив',neutral:'Нейтрально'}
+const share=x=>(100*x).toFixed(1)+'%', avg=(n,d)=>d?share(n/d):'—'
+const tile=(k,v,n='')=>'<div><small>'+k+'</small><b>'+v+'</b><small>'+n+'</small></div>'
+const meter=v=>'<div class="meter"><i style="width:'+Math.min(100,v)+'%"></i></div>'
+const part=(k,v)=>'<div><small>'+k+'</small>'+v+'</div>'
+const sum=(values,i)=>values.reduce((n,r)=>n+r[i],0)
+function readiness(m,trial,control){
+ const rows=m.history||[],n=rows.length,full=n>=200
+ const diff=n?sum(rows,0)/n:0,correct=sum(rows,1),base=sum(rows,3),pos=sum(rows,2)
+ let blocks=0
+ for(let j=0;j+50<=n;j+=50)if(sum(rows.slice(j,j+50),0)>0)blocks++
+ const enough=Math.min(pos,n-pos)>=30
+ const quality=full&&diff>0&&correct>base&&enough
+ const stable=quality&&blocks>=3&&sum(rows.slice(-50),0)>0
+ const a=trial?.assessment,closed=a?trial.count-a.count:0
+ const result=a?trial.value/a.value-1:0,benchmark=a?control.value/a.control-1:0
+ const passed=stable&&(!trial||(closed>=50&&a.blocked>0&&result>0&&result>benchmark&&a.dd<.1&&trial.dd<.15))
+ let score=Math.floor(n/200*50)+(quality?20:0)+(stable?15:0)+(passed?15:0)
+ const status=!full?'Сбор примеров':!enough?'Мало примеров одного исхода':!quality?'Нет преимущества по обоим критериям':!stable?'Преимущество нестабильно':!passed?'Проверка на виртуальном счёте':'Готово к расширенному демотесту'
+ return {score,status,passed,n,correct,base,diff,blocks,closed,result,benchmark,a}
+}
+function gauge(m,r,extra=''){
+ const color=r.passed?'#59e8b2':r.n<200?'#87bdff':'#ffbf69'
+ return '<div class="lesson"><div class="row"><div class="dial" style="--v:'+r.score+'%;--tone:'+color+'"><b>'+r.score+'</b></div><div><small>ГОТОВНОСТЬ ИЗ 100</small><b style="color:'+color+'">'+r.status+'</b><small>'+r.n+' / 200 проверок · '+r.blocks+' из 4 блоков лучше базы по Brier</small></div></div>'+
+ '<section>'+tile('Точность',avg(r.correct,r.n),'база '+avg(r.base,r.n))+tile('Δ Brier',r.n?r.diff.toFixed(4):'—','выше 0 лучше')+tile('Всего примеров',m.n,'за всё время')+tile('Последнее окно',r.n,'до 200 исходов')+'</section>'+extra+'</div>'
+}
+function diagnostics(){
+ return '<details><summary>Как читать шкалу</summary><p>Это баллы готовности к следующему демотесту, не вероятность успеха. До 50 баллов даёт сбор 200 проверенных примеров. Ещё 20 — за меньшую ошибку Brier и большую точность, чем у базы, при минимум 30 примерах каждого исхода. Ещё 15 — за преимущество по Brier в трёх из четырёх блоков по 50, включая последний. Окно сдвигается, баллы могут падать.</p><p>Для направления последние 15 баллов даёт прохождение всех проверок прогноза. Для бота дополнительно нужны 50 закрытий после запуска фильтра, хотя бы один отклонённый вход, положительный результат выше контроля, просадка после запуска ниже 10% и общая ниже 15%. Пороги выбраны для эксперимента. Даже 100 баллов не подтверждают пригодность для реальных денег.</p></details>'
+}
+function board(k){
+ const list=k.stats.map((b,i)=>({i,r:readiness(b.model,k.trials.adaptive[i],k.trials.control[i])})).sort((a,b)=>b.r.score-a.r.score)
+ return '<section>'+tile('Свечи',k.minutes,'BTC/USD · 1 мин')+tile('Новые закрытия',k.closed,'основная лига')+tile('Эксперименты','40 + 10','версии и контроль')+tile('Прошли критерии',list.filter(x=>x.r.passed).length+' / 10','для демотеста')+'</section>'+
+ '<h3>Готовность ботов · выбери для разбора</h3><div class="students">'+list.map(({i,r})=>'<button onclick="openPane(1,'+i+')"><span class="row">'+s.bots[i].name+'<b class="end">'+r.score+' / 100</b></span>'+meter(r.score)+'<small>'+r.status+' · '+r.n+'/200</small></button>').join('')+'</div>'+diagnostics()+
+ '<h3>Прогноз направления BTC · отдельные модели</h3><p class="dim">Прогноз фиксируется на границе каждого периода по последней закрытой свече. Оцениваем рост цены без комиссий. До 50 проверок оценка скрыта.</p>'+
+ k.models.map((m,i)=>{
+ const r=readiness(m),q=m.frozen
+ const signal=q&&m.n>=50?(q.p>=.5?'↗ Рост':'↘ Без роста')+' · P(рост) '+share(q.p):'Калибровка'
+ return '<details><summary>'+horizons[i]+' · '+signal+' · '+r.score+'/100 · '+m.n+' проверок</summary>'+gauge(m,r,q?'<small>Начало окна '+dt(q.at)+' UTC</small>':'<small>Ожидание первой границы периода</small>')+'</details>'
+ }).join('')
+}
+function review(k,i){
+ const b=k.stats[i],m=b.model,r=readiness(m,k.trials.adaptive[i],k.trials.control[i])
+ const groups=Object.entries(b.contexts).sort((a,b)=>b[1].n-a[1].n)
+ const worst=groups.filter(([,g])=>g.n>=20&&g.pnl<0).sort((a,b)=>a[1].pnl/a[1].n-b[1].pnl/b[1].n)[0]
+ return gauge(m,r,r.a?'<p>С запуска фильтра · закрыто '+r.closed+' / 50 · отклонено '+r.a.blocked+' из '+r.a.seen+' входов · модель '+pct(r.result)+' · контроль '+pct(r.benchmark)+' · просадка '+pct(-r.a.dd)+'</p>':'<p>До 50 обучающих сделок экспериментальная модель повторяет контроль.</p>')+
+ diagnostics()+'<section>'+tile('Закрыто',b.n,avg(b.wins,b.n)+' прибыльных')+tile('Прибыль / потери',b.loss?(b.gain/b.loss).toFixed(2):'—','Profit Factor')+tile('Средняя сделка',b.n?usd((b.gain-b.loss)/b.n):'—','после расходов')+tile('Серия убытков',b.worst,'максимум')+'</section>'+
+ '<p>По сигналу '+b.signals+' · по стопу '+b.stops+' · по цели '+b.goals+' · среднее удержание '+(b.n?(b.minutes/b.n).toFixed(1)+' мин':'—')+'</p>'+
+ '<h3>Условия на входе</h3><div class="lesson">'+(worst?'Гипотеза для проверки · '+regimes[worst[0]]+'. Средняя сделка '+usd(worst[1].pnl/worst[1].n)+' на '+worst[1].n+' примерах. Проверь фильтр в экспериментах.':'Пока нет убыточной группы с 20 закрытиями. Группы могут пересекаться.')+'</div>'+
+ groups.map(([key,g])=>'<div class="trial"><b>'+regimes[key]+'</b>'+part('Сделок',g.n)+part('Успех',avg(g.wins,g.n))+part('За сделку',usd(g.pnl/g.n))+'</div>').join('')+
+ '<h3>Что случилось после выхода</h3><small>Среднее изменение цены от цены выхода до закрытия свечи через выбранный интервал. Это не упущенная прибыль.</small><section>'+b.after.map((v,j)=>tile(horizons[j],v.n?pct(v.sum/v.n):'—',v.n+' проверок · выше '+avg(v.higher,v.n))).join('')+'</section>'+
+ '<h3>Из последних 40 закрытий лиги</h3>'+k.recent.filter(e=>e.i===i).slice(0,6).map(e=>{
+ const f=e.entryInfo?.f
+ return '<div class="lesson"><b>'+e.action+' · '+usd(e.pnl)+'</b><small>'+dt(e.at)+' → '+dt(e.t)+' UTC · '+usd(e.entry)+' → '+usd(e.out)+'</small>'+(f?regimes[f.regime]+' · RSI '+f.rsi.toFixed(1)+' · объём ×'+f.volume.toFixed(2)+' · сигналов '+f.votes+'/10':'Нет снимка на входе')+'</div>'
+ }).join('')
+}
+function experiments(k,i){
+ const ref=k.trials.control[i]
+ return '<p>По $10 000 с '+dt(k.since)+' UTC. У всех копий одинаковые комиссии, объём позиции и правила выхода. Основной счёт продолжает работать отдельно.</p>'+
+ Object.entries(trialNames).map(([v,name])=>{
+ const b=k.trials[v][i]
+ return '<div class="trial"><b>'+name+'</b>'+part('Доходность',pct(b.value/10000-1))+part('Просадка',pct(-b.dd))+part('Закрыто',b.count)+'</div>'
+ }).join('')+'<p class="dim">Контроль повторяет исходные правила с нуля. Объём пропускает входы ниже средней за предыдущие 20 минут. Тренд пропускает входы при EMA12 ниже EMA26 более чем на 0,05%. Новости блокируют входы при отрицательном фоне или слухах. При отсутствии ленты фильтр пропускает сделки.</p><p class="dim">Модель после 50 примеров сравнивает оценку прибыльности входа с прошлой частотой успеха этого бота. Все версии только фильтруют входы. Изменений правил основной лиги нет.</p>'
+}
+function memory(k){
+ const f=k.latest,n=k.press
+ return '<p>Архив с '+dt(k.since)+' UTC · '+k.source+' · '+k.minutes+' минутных записей. Сохранено старых закрытий '+k.legacy.length+'. Без пригодных для обучения данных по входу с запуска архива · '+k.skipped+'.</p>'+
+ '<section>'+tile('Режим',regimes[f.regime],'EMA 12/26')+tile('RSI 14',f.rsi.toFixed(1),'на входе в свечу')+tile('Объём','×'+f.volume.toFixed(2),'к 20 минутам')+tile('Сигналы',f.votes+' / 10','условия входа')+'</section>'+
+ '<h3>Новости BTC</h3><div id="pressDetails" class="lesson"></div>'+
+ '<h3>Выгрузка за сутки · UTC</h3><div class="row"><input aria-label="День архива UTC" id="dayExport" type="date" min="'+dt(k.since).slice(0,10)+'" max="'+dt(k.time).slice(0,10)+'" value="'+dt(k.time).slice(0,10)+'"><button onclick="downloadStudy(this)">Скачать JSON</button><small id="exportStatus"></small></div><p class="dim">Свечи и сделки за выбранный день, параметры и статистика моделей на момент выгрузки, доступная старая история. Независимую копию храни отдельно.</p>'
+}
+async function downloadStudy(btn){
+ const day=$('dayExport').value,from=Date.parse(day+'T00:00:00Z')/1000
+ if(!Number.isFinite(from))return
+ const study=knowledge,end=Math.min(from+86400,study.time+60),records=[]
+ btn.disabled=true
+ try{
+ let cursor=from-1
+ while(cursor<end-60){
+ const res=await fetch('/api/export?after='+cursor,{cache:'no-store'})
+ if(!res.ok)throw Error()
+ const page=await res.json()
+ if(!page.length)break
+ const next=page.at(-1).row[0]
+ if(next<=cursor)throw Error()
+ cursor=next;records.push(...page.filter(x=>x.row[0]<end))
+ $('exportStatus').textContent=records.length+' записей'
+ }
+ if(!records.length){$('exportStatus').textContent='Нет записей за этот день';return}
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({day,study,records,order:['utc','low','high','open','close','volume']})],{type:'application/json'}))
+ a.download='vector-'+day+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ }catch{$('exportStatus').textContent='Выгрузка прервана. Повтори попытку.'}
+ finally{btn.disabled=false}
+}
+function openPane(j,i){
+ pane=j;if(i!=null)$('student').value=i
+ document.querySelectorAll('#studyMenu button').forEach((el,k)=>el.classList.toggle('on',j===k))
+ $('student').hidden=j!==1&&j!==2
+ paintStudy()
+ if(i!=null)$('academy').scrollIntoView({block:'start'})
+}
+function paintStudy(){
+ const k=knowledge;if(!k||!s)return
+ const i=+$('student').value||0
+ const open=Array.from($('studyView').querySelectorAll('details'),x=>x.open)
+ const day=$('dayExport')?.value
+ $('studyView').innerHTML=[board,review,experiments,memory][pane](k,i)
+ $('studyView').querySelectorAll('details').forEach((x,j)=>x.open=!!open[j])
+ if(pane===3){
+ if(day)$('dayExport').value=day
+ const n=k.press,box=$('pressDetails')
+ box.textContent=!n?.sources?.length?'Нет свежих данных RSS.':n.sources.join(' + ')+' · '+dt(n.seen)+' UTC · '+n.items.length+' по BTC · слухов '+n.rumors+(k.latest.news?'':' · снимок не использован в последней свече')
+ for(const x of n?.items||[]){
+ const a=document.createElement('a')
+ a.href=x.url;a.rel='noopener noreferrer';a.target='_blank';a.textContent=x.source+' · '+x.title
+ box.append(document.createElement('br'),a)
+ }
+ }
+}
+async function loadStudy(){
+ if(reading||$('exportStatus')&&$('exportStatus').previousElementSibling.disabled)return
+ reading=true
+ try{
+ const res=await fetch('/api/study',{cache:'no-store'})
+ if(!res.ok)throw Error()
+ const k=await res.json()
+ if(!k){$('learnState').textContent='Ожидание первой свечи';return}
+ if(!$('student').options.length)$('student').innerHTML=s.bots.map((b,i)=>'<option value="'+i+'">'+b.name+'</option>').join('')
+ const stale=Date.now()/1000-k.time>210
+ $('learnState').className=stale?'down end':'up end'
+ $('learnState').textContent=(stale?'Данные устарели':'● Обучение')+' · '+dt(k.time)+' UTC'
+ knowledge=k;paintStudy()
+ }catch{$('learnState').textContent='Архив недоступен · проверь соединение';$('learnState').className='down end'}
+ finally{reading=false}
+}
+document.querySelectorAll('#studyMenu button').forEach((el,j)=>el.onclick=()=>openPane(j))
+async function sync(){try{let r=await fetch('/api/league',{cache:'no-store'});if(r.status===401)return location.reload();if(!r.ok)throw Error();s=await r.json();$('venue').textContent=s.source||'BTC/USD';paint();loadStudy();let stale=Date.now()/1000-s.time>210;$('status').className='end '+(stale?'down':'up');$('status').textContent=s.time?(stale?'Данные устарели · ':'● Свеча · ')+dt(s.time)+' UTC':'Ожидание первого запуска'}catch{$('status').textContent='Нет связи с сервером лиги';$('status').className='end down'}}
 sync();setInterval(sync,60000)
 </script></html>
