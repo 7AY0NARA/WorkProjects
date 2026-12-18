@@ -12,6 +12,7 @@ export class League{
  async fetch(req){
  if(req.method==='POST'){
  const rows=await req.json()
+ const source=req.headers.get('x-source')
  const origin=req.headers.get('x-origin')||'cron'
  if(!Array.isArray(rows)){
  await this.db.put('health',{...rows,origin})
@@ -20,6 +21,7 @@ export class League{
  await this.db.transaction(async tx=>{
  let s=await tx.get('state')||start()
  advance(s,rows)
+ s.source=source
  await tx.put('state',s)
  await tx.put('health',{checked:Date.now(),origin,status:'ok'})
  })
@@ -37,15 +39,23 @@ const worker = {
  let status='network'
  try{
  const minute=Math.floor(Date.now()/60000)*60
- const r=await fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60&start='+new Date((minute-240*60)*1000).toISOString()+'&end='+new Date(minute*1000).toISOString(),{headers:{'User-Agent':'VectorLab/1.0'}})
- status='Coinbase HTTP '+r.status
- if(!r.ok)throw Error('Coinbase '+r.status)
- const now=Math.floor(Date.now()/60000)*60
- const rows=(await r.json()).filter(x=>x[0]<now).sort((a,b)=>a[0]-b[0])
- status='stale '+rows.at(-1)?.[0]
- if(!rows.length||rows.at(-1)[0]<now-120)throw Error('stale feed')
+ let rows,source
+ for(const name of ['Kraken','Bitstamp']){
+ try{
+ const kr=name==='Kraken'
+ const r=await fetch(kr?'https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=1&since='+(minute-300*60):'https://www.bitstamp.net/api/v2/ohlc/btcusd/?step=60&limit=300&exclude_current_candle=true',{signal:AbortSignal.timeout(8000)})
+ status=name+' HTTP '+r.status
+ if(!r.ok)continue
+ const j=await r.json()
+ const raw=kr?j.result.XXBTZUSD.map(x=>[+x[0],+x[3],+x[2],+x[1],+x[4],+x[6]]):j.data.ohlc.map(x=>[+x.timestamp,+x.low,+x.high,+x.open,+x.close,+x.volume])
+ let a=raw.filter(x=>x[0]<minute).sort((a,b)=>a[0]-b[0])
+ status=name+' stale'
+ if(a.length>=81&&a.at(-1)[0]>=minute-120){rows=a;source=name;break}
+ }catch{status=name+' feed error'}
+ }
+ if(!rows)throw Error(status)
  status='validation or storage'
- const reply=await dest.fetch('https://internal/tick',{method:'POST',headers:{'x-origin':env.local?'alarm':'cron'},body:JSON.stringify(rows)})
+ const reply=await dest.fetch('https://internal/tick',{method:'POST',headers:{'x-source':source,'x-origin':env.local?'alarm':'cron'},body:JSON.stringify(rows)})
  if(!reply.ok)throw Error('storage')
  }catch(err){await dest.fetch('https://internal/status',{method:'POST',headers:{'x-origin':env.local?'alarm':'cron'},body:JSON.stringify({checked:Date.now(),status})});throw err}
  },
@@ -53,7 +63,7 @@ const worker = {
  if(req.method!=='GET')return new Response(null,{status:405})
  const path=new URL(req.url).pathname
  if(path==='/api/league')return league(env).fetch('https://internal/read')
- const html=path==='/'||path==='/arena.html'?arena:path==='/index.html'||path==='/terminal'?home:null
+ const html=path==='/'||path==='/arena.html'?arena.replace('Coinbase ·','<span id="venue">BTC/USD</span> ·').replace('s=await r.json();paint()',`s=await r.json();$('venue').textContent=s.source||'BTC/USD';paint()`):path==='/index.html'||path==='/terminal'?home:null
  return html?new Response(html,{headers:{'Content-Type':'text/html;charset=UTF-8','X-Content-Type-Options':'nosniff'}}):new Response(null,{status:404})
  }
 }
