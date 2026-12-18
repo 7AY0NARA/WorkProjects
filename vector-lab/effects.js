@@ -8,10 +8,17 @@ document.body.prepend(backdrop)
 const ctx=backdrop.getContext('2d')
 const style=document.createElement('style')
 style.textContent=`
-#rain{position:fixed;inset:0;width:100%;height:100%;margin:0;pointer-events:none;z-index:0;mask-image:linear-gradient(90deg,#000,rgba(0,0,0,.68) 18%,rgba(0,0,0,.35) 48%,rgba(0,0,0,.68) 82%,#000)}
+#rain{position:fixed;inset:0;width:100%;height:100%;margin:0;pointer-events:none;z-index:0;mask-image:linear-gradient(90deg,#000 0%,#000b 25%,#0009 50%,#000b 75%,#000)}
 main,header{position:relative;z-index:1}
-body.fx article{background:rgba(16,24,34,.91)}
-body.fx main:has(#err){box-shadow:0 12px 72px #0006,0 0 42px #39eaba09;background:rgba(16,24,34,.97)}
+body.fx article{background:rgba(14,22,32,.84)}
+@media(max-width:820px){
+ #rain{mask-image:none;-webkit-mask-image:none}
+ body.fx article{background:rgba(12,21,30,.74)}
+ body.fx header{background:rgba(13,20,29,.83)}
+ body.fx main:has(#err){background:rgba(14,23,33,.88)}
+ body.fx main{ text-shadow:0 1px 3px #070d15 }
+}
+body.fx main:has(#err){box-shadow:0 12px 72px #0006,0 0 42px #39eaba09;background:rgba(16,24,34,.94)}
 body.fx button{transition:background .18s,border-color .18s,box-shadow .18s,scale .16s}
 body.fx button:active{scale:.97}
 body.fx #rank tr:hover,body.fx .bot:hover{background:#52e4b009}
@@ -42,41 +49,44 @@ function size(){
  const d=Math.min(1.5,devicePixelRatio||1)
  backdrop.width=width*d;backdrop.height=height*d
  ctx.setTransform(d,0,0,d,0,0)
- ctx.font='12px ui-monospace,monospace'
- const spacing=width<600?24:29
- drops=Array.from({length:Math.ceil(width/spacing)},(_,i)=>({
- x:5+i*spacing,y:Math.random()*(height+360)-160,speed:19+Math.random()*38,
- count:7+Math.floor(Math.random()*14),light:.45+.55*Math.random(),seed:Math.floor(Math.random()*900)
- }))
+ const phone=width<=820
+ ctx.font=(phone?12:13)+'px ui-monospace,monospace'
+ const spacing=phone?18:22
+ // One uninterrupted repeating lane per column, with independent spacing and phase.
+ drops=Array.from({length:Math.ceil(width/spacing)},(_,i)=>{
+ const count=15+Math.floor(Math.random()*11)
+ const period=count+5+Math.floor(Math.random()*8)
+ return {x:Math.round((i+.5)*spacing)-5,y:Math.random()*period*16,speed:25+Math.random()*39,
+ count,period,light:.64+.36*Math.random(),seed:Math.floor(Math.random()*900)}
+ })
 }
 function rain(time){
  if(!enabled||document.hidden)return
  frame=requestAnimationFrame(rain)
- if(time-last<(width<600?65:48))return
+ if(time-last<(width<=820?60:48))return
  const elapsed=Math.min(.12,(time-last)/1000);last=time
  ctx.clearRect(0,0,width,height)
  for(const d of drops){
- d.y+=d.speed*elapsed
- if(d.y>height+16*d.count){d.y=-Math.random()*220;d.seed+=383}
+ d.y=(d.y+d.speed*elapsed)%(d.period*16)
  const step=Math.floor(d.y/16)
- for(let j=0;j<d.count;j++){
- const y=d.y-j*16
- if(y<0||y>height+16)continue
- ctx.globalAlpha=d.light*(j===0 ? .37:.22*(1-j/d.count)**1.35)
+ for(let row=0;row*16<height+16;row++){
+ const j=((step-row)%d.period+d.period)%d.period
+ if(j>=d.count)continue
+ ctx.globalAlpha=d.light*(j===0 ? .54 : .35*(1-j/d.count)**1.15)
  ctx.fillStyle=j===0?'#99ffdb':'#38dba5'
- const k=Math.abs(d.seed+(step-j)*17+(j===0?Math.floor(time/250):0))
- ctx.fillText(glyphs[k%glyphs.length],d.x,y)
+ const k=d.seed+row*17+Math.floor(row/d.period)*11+(j===0?Math.floor(time/250):0)
+ ctx.fillText(glyphs[k%glyphs.length],d.x,row*16+d.y%16)
  }
  }
 }
 function refresh(){
  cancelAnimationFrame(frame)
- enabled=!reduced.matches&&pref!=='off'&&!!ctx
+ enabled=!!ctx&&(pref==='on'||(!reduced.matches&&pref!=='off'))
  document.body.classList.toggle('fx',enabled)
  backdrop.hidden=!enabled
- control.disabled=reduced.matches
+ control.disabled=false
  control.setAttribute('aria-pressed',String(enabled))
- control.title=reduced.matches?'Анимация отключена в настройках устройства':enabled?'Отключить анимацию':'Включить анимацию'
+ control.title=enabled?'Отключить анимацию':'Включить анимацию'
  control.setAttribute('aria-label',control.title)
  if(enabled&&!document.hidden){if(width!==innerWidth||height!==innerHeight)size();frame=requestAnimationFrame(rain)}
  if(!enabled){for(const item of running)item.complete();running.clear()}
@@ -134,5 +144,5 @@ document.addEventListener('click',e=>{
 })
 enter(all('main:has(#err),main>section article,main>article'))
 if($('#err'))trace()
-if($('#terminal')){lastTab=0;enter(all('#terminal>article'))}
+if($('#terminal')){lastTab=$('#lab').hidden?($('#historyPanel').hidden?0:2):1;enter(all('#terminal>article,#historyPanel,#lab>article,#positions'))}
 if($('#bots')?.children.length)window.vectorAfter(null,all('#bots .bot').map(x=>x.dataset.name),Number($('#cards b')?.textContent.slice(1)))
