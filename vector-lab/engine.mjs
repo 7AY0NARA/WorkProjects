@@ -58,6 +58,9 @@ export const archiveKey=t=>'research:v1:'+String(t).padStart(12,'0')
 const model=()=>({w:[],n:0,correct:0,brier:0,base:0,ups:0})
 const predict=(m,x)=>1/(1+Math.exp(-x.reduce((s,v,i)=>s+(m.w[i]||0)*v,0)))
 function learn(m,x,p,y,base){
+ const history=m.history??=[]
+ history.push([(base-y)**2-(p-y)**2,Number((p>=.5)===!!y),y,Number((base>=.5)===!!y),p])
+ if(history.length>200)history.shift()
  m.n++;m.ups+=y;m.correct+=Number((p>=.5)===!!y)
  m.brier+=(p-y)**2;m.base+=(base-y)**2
  const rate=.08/Math.sqrt(1+m.n/100)
@@ -114,11 +117,24 @@ function collect(study,bar,source,news,pending){
  }
  // The controls and all challengers start flat, with identical capital and fills.
  const scores=study.stats.map(b=>predict(b.model,f.x))
+ const controls=study.trials.control.map(b=>b.value)
  for(const v of variants)study.trials[v].forEach((b,i)=>{
  const m=study.stats[i].model
  const allow=v==='control'||v==='volume'&&f.volume>=1||v==='trend'&&f.regime!=='down'||
  v==='adaptive'&&(m.n<50||scores[i]>=frequency(m))||v==='news'&&(!f.news||f.tone>=0&&!f.rumors)
+ if(v==='adaptive'&&m.n>=50&&!b.assessment){
+ b.assessment={at:t,value:b.value,control:controls[i],count:b.count,blocked:0,seen:0,peak:b.value,dd:0}
+ }
+ if(b.assessment&&!b.pos&&sig[i][0]&&b.dd<.15){
+ b.assessment.seen++
+ if(!allow)b.assessment.blocked++
+ }
  execute(b,i,allow,v)
+ if(b.assessment){
+ const a=b.assessment
+ a.peak=Math.max(a.peak,b.value)
+ a.dd=Math.max(a.dd,1-b.value/a.peak)
+ }
  })
  const opens=[]
  for(const v of ['live',...variants]){
