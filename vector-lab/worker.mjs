@@ -37,6 +37,46 @@ export class League{
  }
 }
 function league(env){return env.LEAGUE.get(env.LEAGUE.idFromName('btc-v1'))}
+const feeds=[
+ ['CoinDesk','https://www.coindesk.com/arc/outboundfeeds/rss/','coindesk.com'],
+ ['Cointelegraph','https://cointelegraph.com/rss','cointelegraph.com']
+]
+function parseFeed(xml,[source,,domain],now){
+ const items=[]
+ for(const m of xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)){
+ const field=key=>(m[1].match(new RegExp('<'+key+'(?:\\s[^>]*)?>([\\s\\S]*?)</'+key+'>','i'))?.[1]||'').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,'$1').trim().replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'")
+ const title=field('title').slice(0,260),time=Date.parse(field('pubDate'))
+ if(!title||!(time<=now&&now-time<86400000))continue
+ try{
+ const u=new URL(field('link'))
+ if(u.protocol!=='https:'||![domain,'www.'+domain].includes(u.hostname)||u.username||u.password)continue
+ items.push({source,title,time,url:u.href})
+ }catch{}
+ if(items.length>=65)break
+ }
+ return items
+}
+async function headlines(req){
+ const cache=caches.default,key=new Request(new URL('/api/headlines',req.url))
+ const send=data=>Response.json(data,{headers:{'Cache-Control':'private, no-store'}})
+ const hit=await cache.match(key)
+ if(hit)return send(await hit.json())
+ const checked=Date.now(),sources=[]
+ const items=(await Promise.all(feeds.map(async feed=>{
+ try{
+ const res=await fetch(feed[1],{signal:AbortSignal.timeout(6000),headers:{Accept:'application/rss+xml, application/xml, text/xml'}})
+ if(!res.ok)return []
+ const xml=(await res.text()).slice(0,1500000)
+ if(!/<item\b/i.test(xml))return []
+ const rows=parseFeed(xml,feed,checked)
+ if(rows.length)sources.push(feed[0])
+ return rows
+ }catch{return []}
+ }))).flat().sort((a,b)=>b.time-a.time)
+ const data={checked,sources,items}
+ await cache.put(key,Response.json(data,{headers:{'Cache-Control':'public, max-age='+(items.length?300:60)}})).catch(()=>{})
+ return send(data)
+}
 const worker = {
  async scheduled(event,env){
  const dest=env.local||league(env)
@@ -73,11 +113,12 @@ const worker = {
  }
  if(req.method!=='GET')return new Response(null,{status:405})
  if(path==='/vector-fx.js')return new Response(effects,{headers:{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}})
- const api=path==='/api/league'
+ const news=path==='/api/headlines',api=news||path==='/api/league'
  const html=path==='/'||path==='/arena.html'?arena:path==='/index.html'||path==='/terminal'?home:null
  if(!api&&!html)return new Response(null,{status:404})
  const session=await league(env).fetch('https://internal/auth/session',{headers:{cookie:req.headers.get('Cookie')||''}})
  if(!session.ok)return api?Response.json({error:'unauthorized'},{status:401,headers:{'Cache-Control':'no-store'}}):new Response(login,{headers})
+ if(news)return headlines(req)
  return api?league(env).fetch('https://internal/read'):new Response(html,{headers})
  }
 }
