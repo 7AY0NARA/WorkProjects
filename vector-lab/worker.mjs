@@ -1,7 +1,7 @@
 import effects from './vector-fx.txt'
 import {auth,host} from './auth.mjs'
 import login from './login.html'
-import {start,advance} from './engine.mjs'
+import {start,studyTick,archiveKey} from './engine.mjs'
 import home from './index.html'
 import arena from './arena.html'
 export class League{
@@ -14,6 +14,21 @@ export class League{
  }
  async fetch(req){
  if(new URL(req.url).pathname.startsWith('/auth/'))return auth(req,this.db)
+ const url=new URL(req.url)
+ if(url.pathname==='/study'){
+ const result=await this.db.get('study:v1')
+ return Response.json(result||null,{headers:{'Cache-Control':'private, no-store'}})
+ }
+ if(url.pathname==='/export'){
+ const t=Number(url.searchParams.get('after')||0)
+ if(!Number.isSafeInteger(t)||t<0)return new Response(null,{status:400})
+ const data=await this.db.list({prefix:'research:v1:',startAfter:archiveKey(t),limit:120})
+ return Response.json([...data.values()],{headers:{'Cache-Control':'private, no-store'}})
+ }
+ if(url.pathname==='/press'&&req.method==='POST'){
+ await this.db.put('press:v1',await req.json())
+ return new Response('ok')
+ }
  if(req.method==='POST'){
  const rows=await req.json()
  const source=req.headers.get('x-source')
@@ -24,7 +39,7 @@ export class League{
  }
  await this.db.transaction(async tx=>{
  let s=await tx.get('state')||start()
- advance(s,rows)
+ await studyTick(tx,s,rows,source)
  s.source=source
  await tx.put('state',s)
  await tx.put('health',{checked:Date.now(),origin,status:'ok'})
@@ -77,8 +92,21 @@ async function headlines(req){
  await cache.put(key,Response.json(data,{headers:{'Cache-Control':'public, max-age='+(items.length?300:60)}})).catch(()=>{})
  return send(data)
 }
+async function captureNews(dest){
+ const res=await headlines(new Request('https://'+host+'/api/headlines'))
+ const {sources,items}=await res.json()
+ const btc=items.filter(x=>/\b(btc|bitcoin)\b/i.test(x.title)).slice(0,12)
+ let rumors=0,positive=false,negative=false
+ for(const {title} of btc){
+ if(/\b(rumou?rs?|unconfirmed|allegedly|reportedly|sources?|leaked?|speculation|insiders?|in talks)\b/i.test(title)){rumors++;continue}
+ if(/\?|\b(denies|not|no|if|fake|false|may|could|might|would|will|prediction|forecast)\b/i.test(title))continue
+ if(/\b(approval|approved|inflows?|surges?|rallies|adoption|gains?)\b/i.test(title))positive=true
+ if(/\b(hacked|hack|lawsuit|banned|rejected|outflows?|falls?|plunges?|drops?)\b/i.test(title))negative=true
+ }
+ await dest.fetch('https://internal/press',{method:'POST',body:JSON.stringify({seen:Math.ceil(Date.now()/1000),sources,items:btc,rumors,tone:Number(positive)-Number(negative)})})
+}
 const worker = {
- async scheduled(event,env){
+ async scheduled(event,env,ctx){
  const dest=env.local||league(env)
  let status='network'
  try{
@@ -101,6 +129,7 @@ const worker = {
  status='validation or storage'
  const reply=await dest.fetch('https://internal/tick',{method:'POST',headers:{'x-source':source,'x-origin':env.local?'alarm':'cron'},body:JSON.stringify(rows)})
  if(!reply.ok)throw Error('storage')
+ if(ctx&&minute%900===0)ctx.waitUntil(captureNews(dest).catch(()=>{}))
  }catch(err){await dest.fetch('https://internal/status',{method:'POST',headers:{'x-origin':env.local?'alarm':'cron'},body:JSON.stringify({checked:Date.now(),status})});throw err}
  },
  async fetch(req,env){
@@ -113,11 +142,12 @@ const worker = {
  }
  if(req.method!=='GET')return new Response(null,{status:405})
  if(path==='/vector-fx.js')return new Response(effects,{headers:{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}})
- const news=path==='/api/headlines',api=news||path==='/api/league'
+ const news=path==='/api/headlines',study=path==='/api/study'||path==='/api/export',api=news||study||path==='/api/league'
  const html=path==='/'||path==='/arena.html'?arena:path==='/index.html'||path==='/terminal'?home:null
  if(!api&&!html)return new Response(null,{status:404})
  const session=await league(env).fetch('https://internal/auth/session',{headers:{cookie:req.headers.get('Cookie')||''}})
  if(!session.ok)return api?Response.json({error:'unauthorized'},{status:401,headers:{'Cache-Control':'no-store'}}):new Response(login,{headers})
+ if(study)return league(env).fetch('https://internal'+path.slice(4)+url.search)
  if(news)return headlines(req)
  return api?league(env).fetch('https://internal/read'):new Response(html,{headers})
  }
