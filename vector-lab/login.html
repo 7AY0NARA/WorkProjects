@@ -16,7 +16,7 @@ async function init(){
  if(!window.PublicKeyCredential){$('#err').textContent='Открой сайт в Safari или Chrome с поддержкой ключей доступа.';return}
  try{
  config=await post('options',{})
- if(config.setup){field.hidden=false;$('#title').textContent='Первый вход';$('#hint').textContent='Введи код из Vector-Setup.txt и создай ключ доступа на своём устройстве.';btn.textContent='Создать ключ доступа'}
+ if(config.setup){field.hidden=false;$('#title').textContent='Первый вход';$('#hint').textContent='Открой эту страницу в Safari на iPhone. Введи код из Vector-iPhone.txt и сохрани ключ на телефоне.';btn.textContent='Создать ключ доступа'}
  if(!config.setup&&!config.options)throw Error()
  btn.disabled=false
  }catch{$('#err').textContent='Не удалось подключиться. Обнови страницу.'}
