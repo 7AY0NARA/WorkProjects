@@ -1,0 +1,16 @@
+name = "vector-lab"
+main = "worker.mjs"
+compatibility_date = "2026-06-01"
+workers_dev = true
+[triggers]
+crons = ["* * * * *"]
+[[durable_objects.bindings]]
+name = "LEAGUE"
+class_name = "League"
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["League"]
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true
