@@ -3,27 +3,37 @@ import home from './index.html'
 import arena from './arena.html'
 export class League{
  constructor(ctx){this.db=ctx.storage}
+ async alarm(){
+ const h=await this.db.get('health')
+ if(h&&Date.now()-h.checked<100000&&h.origin==='cron')return
+ await this.db.setAlarm(Date.now()+60000)
+ try{await worker.scheduled(null,{local:{fetch:(u,o)=>this.fetch(new Request(u,o))}})}catch(e){console.error(String(e))}
+ }
  async fetch(req){
  if(req.method==='POST'){
  const rows=await req.json()
+ const origin=req.headers.get('x-origin')||'cron'
  if(!Array.isArray(rows)){
- await this.db.put('health',rows)
+ await this.db.put('health',{...rows,origin})
  return new Response('ok')
  }
  await this.db.transaction(async tx=>{
  let s=await tx.get('state')||start()
  advance(s,rows)
  await tx.put('state',s)
- await tx.put('health',{checked:Date.now(),status:'ok'})
+ await tx.put('health',{checked:Date.now(),origin,status:'ok'})
  })
  return new Response('ok')
  }
- return Response.json({health:await this.db.get('health')||null,...(await this.db.get('state')||start())},{headers:{'Cache-Control':'no-store'}})
+ const health=await this.db.get('health')||null
+ if((!health||Date.now()-health.checked>125000)&&await this.db.getAlarm()===null)await this.db.setAlarm(Date.now()+1500)
+ return Response.json({health,...(await this.db.get('state')||start())},{headers:{'Cache-Control':'no-store'}})
  }
 }
 function league(env){return env.LEAGUE.get(env.LEAGUE.idFromName('btc-v1'))}
-export default {
+const worker = {
  async scheduled(event,env){
+ const dest=env.local||league(env)
  let status='network'
  try{
  const minute=Math.floor(Date.now()/60000)*60
@@ -35,9 +45,9 @@ export default {
  status='stale '+rows.at(-1)?.[0]
  if(!rows.length||rows.at(-1)[0]<now-120)throw Error('stale feed')
  status='validation or storage'
- const reply=await league(env).fetch('https://internal/tick',{method:'POST',body:JSON.stringify(rows)})
+ const reply=await dest.fetch('https://internal/tick',{method:'POST',headers:{'x-origin':env.local?'alarm':'cron'},body:JSON.stringify(rows)})
  if(!reply.ok)throw Error('storage')
- }catch(err){await league(env).fetch('https://internal/status',{method:'POST',body:JSON.stringify({checked:Date.now(),status})});throw err}
+ }catch(err){await dest.fetch('https://internal/status',{method:'POST',headers:{'x-origin':env.local?'alarm':'cron'},body:JSON.stringify({checked:Date.now(),status})});throw err}
  },
  async fetch(req,env){
  if(req.method!=='GET')return new Response(null,{status:405})
@@ -47,3 +57,4 @@ export default {
  return html?new Response(html,{headers:{'Content-Type':'text/html;charset=UTF-8','X-Content-Type-Options':'nosniff'}}):new Response(null,{status:404})
  }
 }
+export default worker
