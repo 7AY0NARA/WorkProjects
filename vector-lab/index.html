@@ -2,6 +2,20 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#090e14;color:#edf3fc;font:14px 'Segoe UI',sans-serif;--g:#52e4b0;--r:#ff7889;--b:#25303d}header,section,.row,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{padding:18px 4%;border-bottom:1px solid var(--b);background:#10161e}strong{font-size:21px;letter-spacing:2px}strong i{color:var(--g);font-size:26px}small,label,.dim{color:#92a3bb;font-size:12px}main{max-width:1600px;margin:auto;padding:24px 4%}button,input,select{color:inherit;background:#182330;border:1px solid #2a394b;padding:10px 13px;border-radius:8px;font:inherit;max-width:100%}button,select{cursor:pointer}button:hover,button.on{color:var(--g);background:#16322e;border-color:#285849}.primary{background:var(--g);color:#08241b;font-weight:700}nav button{background:none;border-color:transparent;color:#9eafc6}.end{margin-left:auto}.up{color:var(--g)}.down{color:var(--r)}.grid{display:grid;grid-template-columns: minmax(0,1fr) 325px;gap:16px;margin-top:16px}article{background:#101822;border:1px solid var(--b);border-radius:15px;padding:20px;min-width:0}section{display:grid;grid-template-columns:repeat(4,1fr)}section b{display:block;font:600 22px Consolas,monospace;margin-top:9px}h2{font-size:17px;margin:0 0 16px}h1{font-size:24px;margin:0}p{line-height:1.55}canvas{width:100%;height:345px;display:block;cursor:crosshair;margin-top:14px}.coin{width:33px;height:33px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:white;background:var(--c)}.asset{width:100%;display:flex;align-items:center;background:transparent;border-color:transparent;gap:9px;text-align:left;padding:11px 6px}.asset span:last-child{text-align:right;font:14px Consolas}.asset small{display:block;margin-top:4px}aside{overflow:auto}table{width:100%;white-space:nowrap;border-collapse:collapse;text-align:right;font:13px Consolas,monospace}th,td{padding:13px 10px;border-bottom:1px solid var(--b)}th{font:12px 'Segoe UI';color:#92a3bb}td:first-child,th:first-child{text-align:left}label{flex:1;min-width:80px}label input{display:block;width:100%;margin-top:7px}#msg{color:#ffc579}#info{min-height:20px;font:12px Consolas;color:#adc0d6}summary{cursor:pointer}details{margin-top:20px;color:#98abc0;line-height:1.7}footer{margin-top:22px;color:#8296ac;font-size:12px}.bar{height:5px;border-radius:6px;background:#283443;margin:10px 0 18px}.bar div{height:100%;background:var(--g);border-radius:6px} [hidden]{display:none!important}
 @media(max-width:980px){.grid{grid-template-columns:1fr}section{grid-template-columns:1fr 1fr}article{padding:13px}section b{font-size:17px}canvas{height:270px}header{gap:6px}nav{order:3;width:100%;gap:2px}button,select{padding:8px}main{padding:15px 3%}.asset{padding:7px}}
+#brief{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1.45fr;gap:12px;align-items:start}
+.insight{--ink:#73cafa;background:#0e1c29ed;border:1px solid #293948;border-left:3px solid var(--ink);border-radius:14px;padding:15px;line-height:1.55;color:#d4dfeb;overflow-wrap:anywhere;min-width:0}
+.insight strong{display:block;font:700 12px system-ui;letter-spacing:.065em;text-transform:uppercase;color:var(--ink);margin-bottom:9px}
+.insight b,.insight small,#stories span{display:block;margin:6px 0}
+.insight b{font-size:16px;color:#f2f6ff}
+.insight.warn{--ink:#ffc063;background:#261f16ed}
+.insight.outlook{--ink:#c1abff;background:#19192bed}
+#stories a{display:block;border-top:1px solid #39374c;color:#e8e4ff;padding:9px 0;font-size:13px}
+#stories span{font-size:12px}.unverified{color:#ffb973}
+.insight summary{cursor:pointer;color:var(--ink)}
+body.fx .insight{animation:briefIn .45s ease-out backwards}
+body.fx .insight:nth-child(2){animation-delay:.09s}body.fx .insight:nth-child(3){animation-delay:.18s}
+@keyframes briefIn{from{opacity:0;transform:translateY(10px)}}
+@media(max-width:980px){#brief{grid-template-columns:1fr;grid-row:3;gap:8px}.insight{padding:12px}.insight strong{margin-bottom:5px}}
 </style>
 <style>
 body{font-family:system-ui,sans-serif;font-variant-numeric:tabular-nums}button,select,input{touch-action:manipulation}.mob{display:none}
@@ -35,7 +49,13 @@ document.addEventListener('visibilitychange',async()=>{if(!document.hidden){try{
 <p id="info"></p><canvas id="chart"></canvas><div class="row"><small style="color:#ffbf69">━ EMA 12</small><small style="color:#969aff">━ EMA 26</small><small class="end">Объём · UTC</small></div></article>
 <article><h2>Сканер рынка</h2><div class="row"><small>Пара / RSI 14</small><small class="end">За 24 ч</small></div><div id="list"></div></article>
 <article><h2>Виртуальная сделка · Spot</h2><div class="row"><label>Сумма, USDT<input id="amount" type="number" value="500" oninput="quote()"></label><label>Стоп, %<input id="stop" type="number" value="2" oninput="quote()"></label><label>Цель, %<input id="goal" type="number" value="4" oninput="quote()"></label><button class="primary" onclick="buy()">Открыть Long</button></div><p id="quoteText" class="dim"></p></article>
-<article><h2>Разбор сигнала</h2><div id="signal"></div></article></div>
+<article><h2>Разбор сигнала</h2><div id="signal"></div></article>
+<div id="brief">
+<div class="insight"><strong>ⓘ Подсказка · Long</strong><b>Что даст сделка</b><div id="tipText"></div></div>
+<div class="insight" id="riskCard"><strong id="riskTitle"></strong><div id="riskText"></div></div>
+<div class="insight outlook"><strong>◇ Прогноз · сценарий</strong><small id="scope"></small><b id="outlook"></b><div id="reason"></div><small id="coverage"></small>
+<details id="evidence" hidden><summary id="countNews"></summary><p>Оценка по ключевым словам в заголовках за 24 часа. Сравнение с EMA по последним загруженным свечам Binance. Слухи влияют только на условный сценарий. Факты не проверяются автоматически. Ошибки возможны, точность не измерена.</p><div id="stories"></div></details></div>
+</div></div>
 <div id="lab" hidden><article style="margin:16px 0">
 <p id="labIntro" class="dim" style="margin-top:0"></p><div class="row"><select id="symbol" onchange="choose(+this.value)"></select><select id="strat"><option>Пересечение EMA</option><option>Возврат RSI</option><option>Пробой 20 свечей</option></select><label>Комиссия за сторону, %<input id="fee" type="number" value="0.1" step=".01"></label><label>Проскальзывание, %<input id="slip" type="number" value="0.05" step=".01"></label><button id="run" class="primary" onclick="runLab()">Запустить тест</button></div>
 <p id="resultStatus" role="status" aria-live="polite" style="padding:12px 14px;background:#182330;border-radius:9px"></p>
@@ -73,9 +93,85 @@ let f=last(ema(a,12)),s=last(ema(a,26)),r=rsi(a)
 $('signal').innerHTML='<b class="'+tone(f-s)+'">'+(f>s?'Восходящий':'Нисходящий')+' тренд</b><p class="dim">EMA 12 '+(f>s?'выше':'ниже')+' EMA 26 на '+pc(Math.abs(f/s-1)*100)+'</p>RSI 14 · '+r.toFixed(1)+'<div class="bar"><div style="width:'+r+'%"></div></div>'
 $('openRows').innerHTML=table(['Пара','Вход','Сумма','Стоп','Цель','P&L нетто',''],account.open.map((p,j)=>[names[p.i],fmt(p.entry),fmt(p.cost),fmt(p.stop),fmt(p.goal),fmt(p.qty*price(p.i)*.999-p.cost),'<button onclick="closeAt('+j+')">Закрыть</button>']))
 $('closed').innerHTML=table(['UTC','Пара','Вход','Выход','Сумма','P&L','Причина'],account.done.map(row))
-$('symbol').value=idx;quote();if(!n)draw();$('metrics').hidden=n===1;if(n===1)labView();window.vectorPage?.(n,idx,c)}
+$('symbol').value=idx;quote();if(!n){draw();refreshPress()};$('metrics').hidden=n===1;if(n===1)labView();window.vectorPage?.(n,idx,c)}
 function order(){let c=price(idx),cost=+$('amount').value,l=+$('stop').value,g=+$('goal').value;if(!(cost>=1&&cost<=account.cash&&l>0&&l<100&&g>0&&g<=1000))return;return {i:idx,cost,entry:c,qty:cost*.999/c,stop:c*(1-l/100),goal:c*(1+g/100)}}
-function quote(){if(!data.length)return;let p=order();$('quoteText').textContent=p?names[idx]+' · Стоп '+fmt(p.stop)+' / Цель '+fmt(p.goal)+' · При выходе точно на стопе потеря '+fmt(p.cost-p.qty*p.stop*.999)+' USDT':'Проверь сумму, доступные средства, стоп и цель'}
+let press=null,nextPress=0,loadingPress=false
+const pairs=[/\b(bitcoin|btc)\b/i,/\b(ethereum|eth|ether)\b/i,/\b(sol(ana)?)\b/i,/\bbnb\b/i,/\b(xrp|ripple)\b/i,/\b(ada|cardano)\b/i]
+function classify(item){
+ const t=item.title
+ const rumor=/\b(rumou?rs?|rumou?red|reportedly|unconfirmed|allegedly|sources?|leaks?|leaked|speculation|speculates?|insiders?|in talks)\b/i.test(t)
+ const positive=/\b(approves?|approved|approval|inflows?|adoption|surges?|rallies|soars?|gains?|breaks above|buys?|record high)\b/i.test(t)
+ const negative=/\b(bans?|banned|rejected|rejects?|outflows?|hacks?|hacked|exploit|lawsuit|plunges?|drops?|falls?|slumps?|selloff|sell-off|breaks below|losses?)\b/i.test(t)
+ const uncertain=/\?|\b(not|no|denies|denied|debunks?|fake|false|may|could|might|would|if|predicts?|prediction|forecast|will|unlikely|without)\b/i.test(t)
+ return {...item,rumor,score:uncertain?0:Number(positive)-Number(negative)}
+}
+function forecast(items,trend,live){
+ const news=items.filter(x=>!x.rumor),rumors=items.filter(x=>x.rumor)
+ const pos=news.some(x=>x.score>0),neg=news.some(x=>x.score<0)
+ const bias=pos===neg?0:pos?1:-1
+ const conflict=pos&&neg||live&&bias*trend<0
+ let title=conflict?'⇄ Сигналы расходятся':bias>0?'↗ Фон в пользу роста':bias<0?'↘ Фон в пользу снижения':'↔ Нет ясного направления'
+ let desc=conflict?'Заголовки или тренд противоречат друг другу.':!bias?'По публикациям нет однозначного сигнала.':live&&trend===bias?'Тренд и тон заголовков совпадают.':'Оценка только по заголовкам.'
+ if(rumors.length){
+ const signs=new Set(rumors.map(x=>x.score).filter(Boolean))
+ desc+=' Слухи ('+rumors.length+') повышают неопределённость. '+(signs.size!==1?'Направление при подтверждении неясно.':signs.has(1)?'Если подтвердятся, возможен импульс вверх.':'Если подтвердятся, возможно давление на цену.')
+ }
+ return [title,desc]
+}
+function paintPress(){
+ if(tab!==0||!data.length)return
+ const now=Date.now(),a=data[idx],live=src!=='demo'&&now-last(a).t-ms()<ms()+300000
+ const rows=(press?.items||[]).filter(x=>now-x.time<86400000&&pairs[idx].test(x.title)).map(classify)
+ const items=rows.filter((x,i)=>rows.findIndex(y=>y.title.toLowerCase()===x.title.toLowerCase())===i)
+ const trend=Math.sign(last(ema(a,12))-last(ema(a,26)))
+ const ok=press?.sources?.length&&now-press.checked<900000
+ const [title,desc]=ok&&items.length?forecast(items,trend,live):[loadingPress?'Загружаю заголовки…':ok?'Нет публикаций по '+names[idx]:'Лента недоступна','Прогноз по новостям не рассчитан.']
+ $('outlook').textContent=title
+ $('reason').textContent=desc
+ $('scope').textContent=names[idx]+' · '+(live?'EMA '+tf+' и новости':src==='demo'?'Реальные новости отдельно от демоцены':'Свечи устарели · только новости')+' · за 24 ч'
+ $('coverage').textContent=ok?press.sources.join(' + ')+' · проверено '+new Date(press.checked).toLocaleTimeString('ru-RU'):'Нет свежих данных'
+ $('stories').textContent=''
+ $('evidence').hidden=!ok||!items.length
+ $('countNews').textContent='Источники и метод · '+items.length
+ if(ok)for(const x of items){
+ const link=document.createElement('a'),meta=document.createElement('span')
+ link.href=x.url;link.target='_blank';link.rel='noopener noreferrer'
+ meta.className=x.rumor?'unverified':'dim'
+ meta.textContent=(x.rumor?'? Слух · не подтверждён':'Публикация')+' · '+x.source+' · '+new Date(x.time).toLocaleString('ru-RU')+' · '+(x.score>0?'↗ позитив':x.score<0?'↘ негатив':'↔ неясно')
+ link.append(meta,x.title);$('stories').append(link)
+ }
+}
+async function refreshPress(){
+ if(tab!==0||!data.length)return
+ if(loadingPress||Date.now()<nextPress)return paintPress()
+ loadingPress=true;paintPress()
+ try{
+ const res=await fetch('/api/headlines',{signal:AbortSignal.timeout(10000)})
+ if(!res.ok)throw Error()
+ press=await res.json()
+ }catch{press=null}
+ finally{loadingPress=false;nextPress=Date.now()+(press?.sources?.length?300000:60000);paintPress()}
+}
+window.setInterval(()=>{if(!document.hidden&&tab===0&&Date.now()>=nextPress)refreshPress()},60000)
+function guidance(p){
+ const a=data[idx],fast=last(ema(a,12)),slow=last(ema(a,26)),r=rsi(a)
+ const warnings=[]
+ if(src!=='demo'&&Date.now()-last(a).t>2*ms()+300000)warnings.push('Свечи устарели. Обнови цены.')
+ if(fast<slow)warnings.push('Long против тренда EMA.')
+ if(r>70||r<30)warnings.push(r>70?'RSI выше 70. Возможен откат.':'RSI ниже 30. Разворот не гарантирован.')
+ if(p){
+ const loss=p.cost-p.qty*p.stop*.999,gain=p.qty*p.goal*.999-p.cost
+ if(gain<loss)warnings.push('При выходе точно по уровням прибыль меньше риска с учётом комиссии.')
+ $('tipText').textContent='При выходе по цели '+(gain>0?'+':'')+fmt(gain)+' USDT, по стопу −'+fmt(loss)+' USDT. '+(gain>0?'Прибыль / риск '+(gain/loss).toFixed(2)+'.':'Комиссии перекрывают рост.')
+ }else $('tipText').textContent='Проверь сумму, стоп и цель.'
+ for(const pos of account.open.filter(x=>x.i===idx)){
+ if(price(idx)<=pos.stop*1.005){warnings.push('До стопа менее 0,5% от уровня стопа.');break}
+ }
+ $('riskTitle').textContent=warnings.length?'⚠ Внимание · '+warnings.length:'ⓘ Исполнение'
+ $('riskText').textContent=warnings.join(' ')+' Стоп и цель проверяются только при обновлении по закрытию свечи.'
+ $('riskCard').classList.toggle('warn',!!warnings.length)
+}
+function quote(){if(!data.length)return;let p=order();if(!tab)guidance(p);$('quoteText').textContent=p?names[idx]+' · Стоп '+fmt(p.stop)+' / Цель '+fmt(p.goal)+' · При выходе точно на стопе потеря '+fmt(p.cost-p.qty*p.stop*.999)+' USDT':'Проверь сумму, доступные средства, стоп и цель'}
 function buy(){let p=order();if(!p||busy)return alert('Проверь параметры или дождись загрузки');account.cash-=p.cost;account.open.push(p);save();page(0)}
 function exitTrade(p,why){let out=price(p.i),net=out*p.qty*.999;account.cash+=net;account.open.splice(account.open.indexOf(p),1);account.done.unshift({...p,out,why,time:last(data[p.i]).t,profit:net-p.cost})}
 function closeAt(j){if(!busy){exitTrade(account.open[j],'Вручную');save();page(tab)}}
