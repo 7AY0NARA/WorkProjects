@@ -1,3 +1,5 @@
+import {auth,host} from './auth.mjs'
+import login from './login.html'
 import {start,advance} from './engine.mjs'
 import home from './index.html'
 import arena from './arena.html'
@@ -10,6 +12,7 @@ export class League{
  try{await worker.scheduled(null,{local:{fetch:(u,o)=>this.fetch(new Request(u,o))}})}catch(e){console.error(String(e))}
  }
  async fetch(req){
+ if(new URL(req.url).pathname.startsWith('/auth/'))return auth(req,this.db)
  if(req.method==='POST'){
  const rows=await req.json()
  const source=req.headers.get('x-source')
@@ -60,11 +63,20 @@ const worker = {
  }catch(err){await dest.fetch('https://internal/status',{method:'POST',headers:{'x-origin':env.local?'alarm':'cron'},body:JSON.stringify({checked:Date.now(),status})});throw err}
  },
  async fetch(req,env){
+ const url=new URL(req.url),path=url.pathname
+ if(url.host!==host||url.protocol!=='https:')return new Response(null,{status:404})
+ const headers={'Content-Type':'text/html;charset=UTF-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self' https://data-api.binance.vision; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",'Referrer-Policy':'no-referrer'}
+ if(path.startsWith('/auth/')){
+ if(req.method!=='POST'||!['/auth/options','/auth/verify','/auth/logout'].includes(path))return new Response(null,{status:405})
+ return league(env).fetch(req)
+ }
  if(req.method!=='GET')return new Response(null,{status:405})
- const path=new URL(req.url).pathname
- if(path==='/api/league')return league(env).fetch('https://internal/read')
- const html=path==='/'||path==='/arena.html'?arena.replace('Coinbase ·','<span id="venue">BTC/USD</span> ·').replace('s=await r.json();paint()',`s=await r.json();$('venue').textContent=s.source||'BTC/USD';paint()`):path==='/index.html'||path==='/terminal'?home:null
- return html?new Response(html,{headers:{'Content-Type':'text/html;charset=UTF-8','X-Content-Type-Options':'nosniff'}}):new Response(null,{status:404})
+ const api=path==='/api/league'
+ const html=path==='/'||path==='/arena.html'?arena:path==='/index.html'||path==='/terminal'?home:null
+ if(!api&&!html)return new Response(null,{status:404})
+ const session=await league(env).fetch('https://internal/auth/session',{headers:{cookie:req.headers.get('Cookie')||''}})
+ if(!session.ok)return api?Response.json({error:'unauthorized'},{status:401,headers:{'Cache-Control':'no-store'}}):new Response(login,{headers})
+ return api?league(env).fetch('https://internal/read'):new Response(html,{headers})
  }
 }
 export default worker

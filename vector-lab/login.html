@@ -1,0 +1,42 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Вход · Vector Lab</title>
+<style>*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#123532,transparent 58%),#090e14;color:#edf3fc;min-height:100svh;display:grid;place-items:center;font:16px system-ui}main{width:min(410px,92vw);text-align:center;padding:32px 22px;background:#101822;border:1px solid #293943;border-radius:22px}strong{letter-spacing:3px}i,svg{color:#52e4b0}svg{display:block;margin:32px auto 0}p,small{color:#a7bacd;line-height:1.55}input,button{width:100%;padding:14px;border:0;border-radius:12px;font:inherit}input{background:#1c2938;color:white;margin-bottom:12px}button{background:#52e4b0;color:#07251c;font-weight:700;cursor:pointer}button:disabled{opacity:.55}small{display:block;margin-top:18px}h1{font-size:24px}#err{color:#ffb08e}</style>
+<main><strong><i>◢</i> VECTOR</strong><svg viewBox="0 0 64 64" width="72" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 20V12Q6 6 12 6H20 M44 6H52Q58 6 58 12V20 M6 44V52Q6 58 12 58H20 M44 58H52Q58 58 58 52V44 M21 22v6 M43 22v6 M32 22v12l-4 1 M21 42Q32 52 43 42"/></svg>
+<h1 id="title">Вход в Vector Lab</h1><p id="hint">Подтверди вход с помощью Face ID, Touch ID или кода устройства.</p>
+<form><input hidden type="password" placeholder="Одноразовый код владельца" autocomplete="off" aria-label="Код владельца" maxlength="64"><button disabled>Войти с ключом доступа</button></form><p id="err" role="alert"></p><small>Защищённый вход · Сеанс 12 часов</small></main>
+<script>
+const $=q=>document.querySelector(q),btn=$('button'),field=$('input')
+let config
+async function post(path,data){
+ const r=await fetch('/auth/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+ return r.json()
+}
+const dec=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0))
+const enc=x=>btoa(String.fromCharCode(...new Uint8Array(x))).split('+').join('-').split('/').join('_').replace(/=+$/,'')
+async function init(){
+ if(!window.PublicKeyCredential){$('#err').textContent='Открой сайт в Safari или Chrome с поддержкой ключей доступа.';return}
+ try{
+ config=await post('options',{})
+ if(config.setup){field.hidden=false;$('#title').textContent='Первый вход';$('#hint').textContent='Введи код из Vector-Setup.txt и создай ключ доступа на своём устройстве.';btn.textContent='Создать ключ доступа'}
+ if(!config.setup&&!config.options)throw Error()
+ btn.disabled=false
+ }catch{$('#err').textContent='Не удалось подключиться. Обнови страницу.'}
+}
+$('form').onsubmit=async e=>{
+ e.preventDefault();btn.disabled=true;$('#err').textContent=''
+ try{
+ if(config.setup){config=await post('options',{code:field.value});if(!config.options){$('#err').textContent='Проверь код владельца.';btn.disabled=false;return}}
+ const {options:o,setup,id}=config
+ o.challenge=dec(o.challenge)
+ if(o.user)o.user.id=dec(o.user.id)
+ for(const x of [...o.allowCredentials||[],...o.excludeCredentials||[]])x.id=dec(x.id)
+ const key=await navigator.credentials[setup?'create':'get']({publicKey:o})
+ const r=key.response,response={clientDataJSON:enc(r.clientDataJSON)}
+ if(setup){response.attestationObject=enc(r.attestationObject);response.transports=r.getTransports?.()||['internal']}
+ else{response.authenticatorData=enc(r.authenticatorData);response.signature=enc(r.signature);if(r.userHandle)response.userHandle=enc(r.userHandle)}
+ const result=await post('verify',{id,response:{id:key.id,rawId:enc(key.rawId),type:key.type,response,clientExtensionResults:key.getClientExtensionResults()}})
+ if(!result.ok)throw Error()
+ location.replace(location.pathname)
+ }catch{$('#err').textContent='Вход не завершён. Повтори попытку или открой сайт в Safari.';await init()}
+}
+init()
+</script></html>
