@@ -6,26 +6,38 @@ export class League{
  async fetch(req){
  if(req.method==='POST'){
  const rows=await req.json()
+ if(!Array.isArray(rows)){
+ await this.db.put('health',rows)
+ return new Response('ok')
+ }
  await this.db.transaction(async tx=>{
  let s=await tx.get('state')||start()
  advance(s,rows)
  await tx.put('state',s)
+ await tx.put('health',{checked:Date.now(),status:'ok'})
  })
  return new Response('ok')
  }
- return Response.json(await this.db.get('state')||start(),{headers:{'Cache-Control':'no-store'}})
+ return Response.json({health:await this.db.get('health')||null,...(await this.db.get('state')||start())},{headers:{'Cache-Control':'no-store'}})
  }
 }
 function league(env){return env.LEAGUE.get(env.LEAGUE.idFromName('btc-v1'))}
 export default {
  async scheduled(event,env){
- const r=await fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60',{headers:{'User-Agent':'VectorLab/1.0'}})
+ let status='network'
+ try{
+ const minute=Math.floor(Date.now()/60000)*60
+ const r=await fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60&start='+new Date((minute-240*60)*1000).toISOString()+'&end='+new Date(minute*1000).toISOString(),{headers:{'User-Agent':'VectorLab/1.0'}})
+ status='Coinbase HTTP '+r.status
  if(!r.ok)throw Error('Coinbase '+r.status)
  const now=Math.floor(Date.now()/60000)*60
  const rows=(await r.json()).filter(x=>x[0]<now).sort((a,b)=>a[0]-b[0])
- if(rows.at(-1)?.[0]!==now-60)throw Error('stale feed')
+ status='stale '+rows.at(-1)?.[0]
+ if(!rows.length||rows.at(-1)[0]<now-120)throw Error('stale feed')
+ status='validation or storage'
  const reply=await league(env).fetch('https://internal/tick',{method:'POST',body:JSON.stringify(rows)})
  if(!reply.ok)throw Error('storage')
+ }catch(err){await league(env).fetch('https://internal/status',{method:'POST',body:JSON.stringify({checked:Date.now(),status})});throw err}
  },
  async fetch(req,env){
  if(req.method!=='GET')return new Response(null,{status:405})
