@@ -1,3 +1,4 @@
+import effects from './vector-fx.txt'
 import {auth,host} from './auth.mjs'
 import login from './login.html'
 import {start,advance} from './engine.mjs'
@@ -71,6 +72,7 @@ const worker = {
  return league(env).fetch(req)
  }
  if(req.method!=='GET')return new Response(null,{status:405})
+ if(path==='/vector-fx.js')return new Response(effects,{headers:{'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'}})
  const api=path==='/api/league'
  const html=path==='/'||path==='/arena.html'?arena:path==='/index.html'||path==='/terminal'?home:null
  if(!api&&!html)return new Response(null,{status:404})

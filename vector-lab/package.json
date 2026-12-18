@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@simplewebauthn/server": "13.2.2"
+    "@simplewebauthn/server": "13.2.2",
+    "motion": "12.23.24",
+    "esbuild": "0.25.12"
   }
 }

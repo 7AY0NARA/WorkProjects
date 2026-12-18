@@ -14,5 +14,8 @@ tag = "v1"
 new_sqlite_classes = ["League"]
 [[rules]]
 type = "Text"
-globs = ["**/*.html"]
+globs = ["**/*.html","**/vector-fx.txt"]
 fallthrough = true
+
+[build]
+command = "npx --no-install esbuild effects.js --bundle --platform=browser --target=es2020 --format=iife --minify --outfile=vector-fx.txt"
