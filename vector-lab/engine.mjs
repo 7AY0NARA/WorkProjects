@@ -184,6 +184,165 @@ export async function studyTick(tx,s,rows,source){
  for(const record of found.values())pending.set(record.row[0],record)
  }
  advance(s,rows,bar=>collect(study,bar,source,news,pending))
- for(const [t,record] of pending)if(t>=first)await tx.put(archiveKey(t),record)
+ const g=study.gen2??=generation2(first)
+ await warm2(tx,g,study)
+ for(const [t,record] of pending)if(t>=first){
+ record.gen2=tick2(g,record.row,news,source)
+ await tx.put(archiveKey(t),record)
+ }
  await tx.put('study:v1',study)
+}
+
+// Second generation. Historical data warms up indicators only. No retroactive orders.
+const fee2=.0015, periods2=[5,15,30,60]
+export function account2(){
+ return {balance:10000,value:10000,peak:10000,dd:0,n:0,wins:0,fees:0,shorts:0,p:null,reason:'Прогрев'}
+}
+function generation2(t){
+ return {since:t,time:0,cursor:t,log:[],frames:periods2.map(minutes=>({
+ minutes,bars:[],partial:null,entry:model(),exit:model(),pending:[],pairs:rules.map(name=>({name,control:account2(),bot:account2()}))
+ }))}
+}
+function combine2(a,row){
+ const [t,l,h,o,c,v]=row
+ return a?[a[0],Math.min(a[1],l),Math.max(a[2],h),a[3],c,a[5]+(+v||0)]:[t,l,h,o,c,+v||0]
+}
+// Read at most one hour of older records per tick and prepend only contiguous bars.
+async function warm2(tx,g,study){
+ if(g.cursor<=study.since||g.frames.every(f=>f.bars.length>=80))return
+ const end=g.cursor,from=Math.max(study.since,Math.floor((end-1)/3600)*3600)
+ const keys=[]
+ for(let t=from;t<end;t+=60)keys.push(archiveKey(t))
+ if(!keys.length)return
+ const found=await tx.get(keys),rows=keys.map(k=>found.get(k)?.row)
+ const first=rows.findLastIndex((row,i)=>!row||row[0]!==from+i*60)+1
+ for(const f of g.frames){
+ if(f.bars.length>=80)continue
+ const add=[]
+ let bar=null
+ for(const row of rows.slice(first)){
+ if(row[0]%(60*f.minutes)===0)bar=combine2(null,row)
+ else if(bar)bar=combine2(bar,row)
+ if(bar&&(row[0]+60)%(60*f.minutes)===0){add.push(bar);bar=null}
+ }
+ f.bars=add.concat(f.bars).slice(-80)
+ if(end===g.since&&bar)f.partial=bar
+ }
+ g.cursor=first?study.since:from
+}
+function frameDecision2(f,t,news,source){
+ const a=f.bars,plain=signals(a),mirror=signals(a.map(([t,l,h,o,c,v])=>[t,1/h,1/l,1/o,1/c,v]))
+ const info=factors(a,plain,t,news),price=a.at(-1)[4],atr=info.atr/price
+ const x=info.x,queue=[]
+ for(const item of f.pending){
+ item.left--
+ if(item.left>0){queue.push(item);continue}
+ if(item.source!==source)continue
+ const m=f[item.kind]
+ learn(m,item.x,item.p,Number(price>item.price),item.base)
+ }
+ f.pending=queue
+ // Entry learns the three-bar direction, exit independently learns the next bar.
+ const estimate=(kind,left)=>{
+ const m=f[kind],p=predict(m,x)
+ f.pending.push({kind,x,p,base:frequency(m),price,left,source})
+ return p
+ }
+ const entry=estimate('entry',3),exit=estimate('exit',1)
+ const info2={time:t,atr,volume:info.volume,tone:info.tone,rumors:info.rumors,news:info.news,entry,exit}
+ f.info=info2
+ return {plain,mirror,...info2}
+}
+function profit2(p,out){
+ const fees=p.qty*(p.entry+out)*fee2
+ return {fees,pnl:p.side*p.qty*(out-p.entry)-fees}
+}
+export function run2(b,i,adaptive,f,row,d,events){
+ const [t,l,h,o,c]=row,unit=60*f.minutes
+ let p=b.p,why='',out=o
+ if(p){
+ const side=p.side,age=(t-p.at)/unit
+ const hit=(price,level)=>side*(price-level)
+ if(hit(o,p.stop)<=0)why='Стоп'
+ else if(hit(o,p.goal)>=0){why='Цель';out=p.goal}
+ else if(d){
+ const reverse=(side===1?d.plain:d.mirror)[i][1]
+ const weak=side*(d.exit-.5)<-.08&&f.exit.n>=50
+ if(!adaptive&&reverse)why='Сигнал'
+ if(adaptive){
+ if(age>=p.life)why='Лимит времени'
+ else if(age>=2&&weak)why='Модель выхода'
+ else if(age>=2&&reverse&&(profit2(p,o).pnl>0||age>=Math.ceil(p.life/2)))why='Сигнал'
+ if(!why){
+ const next=side===1?p.high-p.distance:p.low+p.distance
+ p.stop=side===1?Math.max(p.stop,next):Math.min(p.stop,next)
+ if(hit(o,p.stop)<=0)why='Трейлинг'
+ }
+ }
+ }
+ }else if(d&&b.dd<.15){
+ const side=Number(d.plain[i][0])-Number(d.mirror[i][0])
+ const risk=Math.max(.004,Math.min(.025,1.6*d.atr))
+ const potential=2.5*d.atr
+ let reason=''
+ if(!side)reason='Нет сигнала'
+ else if(adaptive){
+ if(d.volume<1)reason='Слабый объём'
+ else if(d.rumors||d.tone*side<0)reason='Новости'
+ else if(potential<2*fee2+.0015)reason='Малый диапазон'
+ else if(f.entry.n>=50&&side*(d.entry-.5)<.03)reason='Фильтр модели'
+ }
+ b.reason=reason
+ if(!reason){
+ const dist=adaptive?risk:.02
+ p=b.p={at:t,side,entry:o,qty:b.balance*.25/(o*(1+fee2)),stop:o*(1-side*dist),goal:o*(1+side*2*dist),
+ distance:o*dist,life:adaptive?Math.max(4,Math.min(16,Math.round(.032/Math.max(d.atr,.0001)))):null,high:o,low:o}
+ events.push({minutes:f.minutes,i,adaptive,kind:'open',t,side,entry:o,stop:p.stop,goal:p.goal,life:p.life})
+ }
+ }
+ if(p&&!why){
+ // Conservative ordering on ambiguous one-minute candles.
+ if(p.side===1?l<=p.stop:h>=p.stop){out=p.stop;why=p.side*(p.stop-p.entry)>0?'Трейлинг':'Стоп'}
+ else if(p.side===1?h>=p.goal:l<=p.goal){out=p.goal;why='Цель'}
+ else{p.high=Math.max(p.high,h);p.low=Math.min(p.low,l)}
+ }
+ if(p&&why){
+ const {fees,pnl}=profit2(p,out)
+ b.balance+=pnl;b.n++;b.wins+=Number(pnl>0);b.shorts+=Number(p.side<0);b.fees+=fees
+ events.push({minutes:f.minutes,i,adaptive,kind:'close',t,at:p.at,side:p.side,entry:p.entry,out,why,pnl,fees})
+ b.p=null;b.reason='Ожидание'
+ }
+ b.value=b.balance+(b.p?profit2(b.p,c).pnl:0)
+ b.peak=Math.max(b.peak,b.value);b.dd=Math.max(b.dd,1-b.value/b.peak)
+ if(!b.p&&b.dd>=.15)b.reason='Лимит просадки'
+}
+function tick2(g,row,news,source){
+ const t=row[0],events=[],decisions=[]
+ if(g.time&&t!==g.time+60)throw Error('Generation 2 gap')
+ if(!g.time)g.base=row[3]
+ g.time=t;g.hold=row[4]/g.base*(1-fee2)/(1+fee2)-1
+ for(const f of g.frames){
+ const unit=f.minutes*60,boundary=t%unit===0
+ const d=boundary&&f.bars.length===80?frameDecision2(f,t,news,source):null
+ if(d){
+ if(!f.started){f.started=t;f.base=row[3]}
+ decisions.push({minutes:f.minutes,...d})
+ }
+ if(f.started){
+ f.hold=row[4]/f.base*(1-fee2)/(1+fee2)-1
+ f.pairs.forEach(({control,bot},i)=>{
+ run2(control,i,false,f,row,d,events)
+ run2(bot,i,true,f,row,d,events)
+ })
+ }
+ if(boundary)f.partial=combine2(null,row)
+ else if(f.partial)f.partial=combine2(f.partial,row)
+ if((t+60)%unit===0&&f.partial){
+ f.bars.push(f.partial);if(f.bars.length>80)f.bars.shift()
+ f.partial=null
+ }
+ }
+ for(const e of events)if(e.kind==='close')g.log.unshift(e)
+ g.log.length=Math.min(80,g.log.length)
+ return {events,decisions}
 }
