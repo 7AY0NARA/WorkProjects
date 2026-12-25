@@ -40,13 +40,54 @@ header nav a:active{background:#1b3d39}
 .dial:before{content:'';position:absolute;inset:7px;background:#0d1722;border-radius:50%}
 .dial b{position:relative;color:var(--tone);font:700 24px monospace}
 @media(max-width:680px){#academy .students .end{margin-left:auto}}
+#leagueMode{margin:14px 0;gap:6px}
+#leagueMode button{flex:1;min-height:44px;font-weight:600}
+#nextLeague{line-height:1.55;font-variant-numeric:tabular-nums}
+#nextLeague h2{margin:0}
+#nextLeague small{display:block;color:#a6bad1}
+#nextLeague article{margin:12px 0}
+#intervals{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+#intervals button{text-align:left;padding:13px;border-radius:12px}
+#intervals b{display:block;margin:6px 0;font:600 19px Consolas,monospace}
+#intervals button.on{box-shadow:inset 0 -2px #52e4b0}
+#nextLeague section{margin:12px 0;gap:8px}
+#nextLeague section div{min-width:0;background:#0b141fba;border:1px solid #263844;padding:12px;border-radius:12px}
+#nextLeague section b{font-size:18px;margin:5px 0}
+#nextLeague .pair{display:grid;grid-template-columns:1.4fr repeat(5,1fr);align-items:center;gap:8px;cursor:pointer;list-style:none;padding:12px 0;color:#e4edf7}
+#nextLeague .pair::-webkit-details-marker{display:none}
+#nextLeague details{margin:0;border-top:1px solid #263441}
+#nextLeague details[open] .pair b{color:var(--g)}
+#nextLeague .pair b:before{content:'＋ ';color:var(--g)}
+#nextLeague details[open] .pair b:before{content:'− '}
+#nextLeague .sample{color:#ffca81}
+#nextLeague .mono{font-family:Consolas,monospace}
+@media(max-width:720px){
+ #intervals{grid-template-columns:1fr 1fr;gap:6px}
+ #intervals button{padding:9px}
+ #nextLeague .pair{grid-template-columns:1.35fr 1fr 1fr;font-size:13px}
+ #nextLeague .end{margin-left:0}
+ #nextLeague section div{padding:8px}
+ #nextLeague section b{font-size:15px}
+ #leagueMode button{font-size:13px}
+}
 </style><header><strong><i>◢</i> VECTOR</strong><nav aria-label="Разделы"><a href="arena.html" aria-current="page">Арена</a><a href="index.html#market" data-tab="0">Терминал</a><a href="index.html#lab-view" data-tab="1">Лаборатория</a><a href="index.html#journal" data-tab="2">Журнал</a></nav><small class="end up">PAPER ONLY · BTC/USD</small><button onclick="logout()">Выйти</button></header><script>
 async function logout(){const r=await fetch('/auth/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(r.ok)location.replace('/');else alert('Не удалось выйти. Повтори попытку.')}
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 setTimeout(()=>location.reload(),43200000)
 document.addEventListener('visibilitychange',async()=>{if(!document.hidden){try{if((await fetch('/api/league')).status===401)location.reload()}catch{}}})
 </script>
-<main><div class="row"><h1>Лига стратегий</h1><small id="status" class="end">Подключение…</small><button onclick="sync()">↻ Обновить</button></div><p class="dim"><span id="venue">BTC/USD</span> · 1 мин · 10 независимых счетов по $10 000</p>
+<main><div class="row"><h1>Лига стратегий</h1><small id="status" class="end">Подключение…</small><button onclick="sync()">↻ Обновить</button></div><div class="row" id="leagueMode"><button onclick="switchLeague(false)">I · Арена и Академия</button><button onclick="switchLeague(true)">II · Long / Short</button></div>
+<div id="nextLeague" hidden>
+<div id="intervals"></div>
+<article><div class="row"><h2>Поколение II</h2><small id="g2time" class="end"></small></div>
+<div id="g2report">Загружаю результаты…</div>
+<details><summary>Как устроен эксперимент</summary>
+<p>На каждом периоде 10 виртуальных счетов и 10 контрольных копий по $10 000. Обе версии могут открывать Long и Short на 25% капитала без плеча. Для Short те же правила применяются к обратной цене. Расходы 0,15% за сторону. Фандинг, заём и ликвидность не моделируются.</p>
+<p>Для прогрева берём 80 полных свечей из архива. Решения по закрытым свечам, исполнение на следующем открытии. Стоп и цель проверяются каждую минуту. Если задеты оба, первым считается стоп. При просадке 15% новые входы прекращаются.</p>
+<p>Контроль выходит по сигналу, стопу 2% или цели 4%. Версия II проверяет объём против среднего за 20 свечей, тон заголовков и слухи. При отсутствии ленты новостной фильтр пропускается. Для входа нужен запас движения 2,5 ATR не меньше 0,45% цены. Это оценка диапазона, прибыль не гарантирована.</p>
+<p>Стоп 1,6 ATR в пределах 0,4–2,5%, цель вдвое дальше. Стоп подтягивается на границах периода. Лимит удержания от 4 до 16 свечей. Две модели на период учатся на движении BTC через три свечи для входа и через одну для выхода. Каждая включается после 50 проверок. Примеры входа перекрываются во времени. Сравнение показывает общий эффект всех изменений.</p></details></article>
+<article><h2>Последние закрытия II</h2><div id="g2log"></div></article></div>
+<div id="classic"><p class="dim"><span id="venue">BTC/USD</span> · 1 мин · 10 независимых счетов по $10 000</p>
 <section id="cards"></section><article style="margin:18px 0"><div class="row"><h2>Рейтинг</h2><select class="end" id="sort" onchange="paint()"><option>По капиталу</option><option>По просадке</option><option>По числу сделок</option></select></div><div class="mob" id="bots"></div><aside id="rank"></aside></article>
 <article id="academy">
 <div class="row"><h2><span class="up">◈</span> Академия</h2><small id="learnState" class="end">Подключение к архиву…</small></div>
@@ -58,7 +99,7 @@ document.addEventListener('visibilitychange',async()=>{if(!document.hidden){try{
 <p>Модель направления сравнивает цену перед началом окна с ценой перед следующим окном. Проверяем независимые по времени отрезки без перекрытий внутри каждого горизонта. Модель стратегии учится по знаку результата после расходов. Прогноз фиксируется до получения результата. При разных источниках на концах окна пример пропускается. Brier — средняя квадратичная ошибка вероятности, меньше лучше. База — частота положительных исходов на предыдущих примерах со сглаживанием. Выборки связаны во времени, прошлое преимущество может исчезнуть.</p>
 <p>Входные признаки включают RSI, разницу EMA, волатильность, объём, импульс, время суток, число сигналов и признаки заголовков. Выводы по группам описывают совпадения, а не причину. Порог 50 примеров служит для запуска эксперимента и не подтверждает точность. Все сделки виртуальные.</p></details>
 </article><article><h2>Последние 100 закрытий</h2><div id="trades" class="mob"></div><aside id="events"></aside></article>
-<details open><summary>Правила лиги</summary>Только виртуальные покупки BTC. Сигнал по 80 предшествующим минутам, исполнение по открытию следующей свечи. Позиция 25% свободных средств. Стоп 2%, цель 4%. При касании обоих уровней внутри свечи сначала учитывается стоп. Модель расходов 0,15% за сторону. При просадке 15% новые входы блокируются. Графики показывают капитал за последние 48 часов с шагом 15 минут. Время в UTC.</details></main>
+<details open><summary>Правила лиги</summary>Только виртуальные покупки BTC. Сигнал по 80 предшествующим минутам, исполнение по открытию следующей свечи. Позиция 25% свободных средств. Стоп 2%, цель 4%. При касании обоих уровней внутри свечи сначала учитывается стоп. Модель расходов 0,15% за сторону. При просадке 15% новые входы блокируются. Графики показывают капитал за последние 48 часов с шагом 15 минут. Время в UTC.</details></div></main>
 <script>
 const $=id=>document.getElementById(id),usd=v=>'$'+v.toFixed(2),pct=x=>'<span class="'+(x<0?'down':'up')+'">'+(100*x).toFixed(2)+'%</span>',dt=t=>new Date(t*1000).toISOString().slice(0,16).replace('T',' ')
 let s
@@ -199,6 +240,46 @@ function paintStudy(){
  }
  }
 }
+let interval2=5
+function switchLeague(second){
+ $('classic').hidden=second;$('nextLeague').hidden=!second
+ document.querySelectorAll('#leagueMode button').forEach((el,i)=>{
+ const active=!!i===second
+ el.classList.toggle('on',active);el.setAttribute('aria-pressed',String(active))
+ })
+ if(second)paint2()
+}
+const avg2=(frame,key)=>frame.pairs.reduce((v,p)=>v+p[key].value,0)/100000-1
+const delta2=d=>'<span class="'+(d<0?'down':'up')+'">'+(d>0?'+':'')+(100*d).toFixed(2)+' п.п.</span>'
+function paint2(){
+ const g=knowledge?.gen2
+ if(!g){$('g2report').textContent=knowledge?'Ожидание первой свечи II':'Ожидание данных Академии';return}
+ const f=g.frames.find(x=>x.minutes===interval2)
+ const old=new Set(Array.from(document.querySelectorAll('#g2report details[open]'),el=>el.dataset.id))
+ $('intervals').innerHTML=g.frames.map(x=>'<button class="'+(x===f?'on':'')+'" onclick="interval2='+x.minutes+';paint2()" aria-pressed="'+(x===f)+'">'+x.minutes+' мин<b>'+(x.started?pct(avg2(x,'bot')):x.bars.length+' / 80')+'</b><small>'+(x.started?'Контроль '+pct(avg2(x,'control')):x.bars.length<80?'Прогрев индикаторов':'Ждём начало свечи')+'</small></button>').join('')
+ const stale=Date.now()/1000-g.time>210
+ $('g2time').textContent=(stale?'Данные устарели · ':'')+dt(g.time)+' UTC'
+ $('g2time').className=stale?'end sample':'end'
+ const n=f.pairs.reduce((a,x)=>a+x.bot.n,0),positions=f.pairs.filter(x=>x.bot.p).length
+ const live=f.pairs.filter(x=>x.bot.p?.side===-1).length
+ const fees=f.pairs.reduce((a,x)=>a+x.bot.fees,0)
+ const score=m=>m.n<50?m.n+' / 50 · сбор данных':m.n+' проверок · '+avg(m.correct,m.n)+' верных'
+ const info=f.info
+ const note=!f.started?'Собираем 80 свечей по '+f.minutes+' мин из архива. Сделки начнутся на следующей границе периода после прогрева.':'Старт '+dt(f.started)+' UTC · открыто '+(positions-live)+' Long и '+live+' Short · закрыто '+n+' · расходы по закрытым '+usd(fees)
+ const stats=f.started?'<section>'+tile('Поколение II',pct(avg2(f,'bot')),'10 счетов')+tile('Контроль',pct(avg2(f,'control')),'10 копий')+tile('Разница',delta2(avg2(f,'bot')-avg2(f,'control')),'к контролю')+tile('Удержание BTC',pct(f.hold),'100% капитала')+'</section>':''
+ const explain=info?'<div class="lesson"><small>Последний расчёт · '+dt(info.time)+' UTC</small>Объём ×'+info.volume.toFixed(2)+' · ATR '+share(info.atr)+' · '+(!info.news?'свежей ленты нет':info.rumors?'пауза из-за слухов':info.tone>0?'позитивный фон':info.tone<0?'негативный фон':'фон нейтральный')+'<small>Модель входа · '+score(f.entry)+'</small><small>Модель выхода · '+score(f.exit)+'</small></div>':''
+ const pairs=f.pairs.map(({name,bot:b,control:r},i)=>{
+ const p=b.p
+ const status=p?(p.side>0?'Long':'Short'):b.reason
+ const position=p?'<p>'+status+' · вход '+usd(p.entry)+' · стоп '+usd(p.stop)+' · цель '+usd(p.goal)+' · лимит '+p.life+' свечей</p>':''
+ return '<details data-id="'+i+'" '+(old.has(String(i))?'open':'')+'><summary class="pair"><div><b>'+name+'</b><small>'+status+'</small></div>'+part('Версия II',pct(b.value/10000-1))+part('Контроль',pct(r.value/10000-1))+part('Разница',delta2((b.value-r.value)/10000))+part('Просадка',pct(-b.dd))+part('Закрыто',b.n)+'</summary>'+position+
+ '<p>Капитал '+usd(b.value)+' · прибыльных '+b.wins+' из '+b.n+' · Short закрыто '+b.shorts+' · расходы '+usd(b.fees)+'</p><p>Контроль · '+usd(r.value)+' · закрыто '+r.n+' · просадка '+pct(-r.dd)+' · расходы '+usd(r.fees)+'</p></details>'
+ }).join('')
+ $('g2report').innerHTML='<p class="dim">'+note+'</p>'+stats+explain+pairs
+ $('g2log').innerHTML=g.log.filter(e=>e.minutes===interval2).slice(0,12).map(e=>'<p><b>'+f.pairs[e.i].name+' · '+(e.adaptive?'II':'Контроль')+' · '+(e.side>0?'Long':'Short')+'</b> · <span class="'+(e.pnl>=0?'up':'down')+'">'+usd(e.pnl)+'</span><small>'+dt(e.t)+' UTC · '+e.why+' · '+usd(e.entry)+' → '+usd(e.out)+' · расходы '+usd(e.fees)+'</small></p>').join('')||'<p class="dim">В последних 80 закрытиях нет сделок этого периода.</p>'
+}
+switchLeague(location.hash==='#classic'?false:true)
+
 async function loadStudy(){
  if(reading||$('exportStatus')&&$('exportStatus').previousElementSibling.disabled)return
  reading=true
@@ -206,13 +287,13 @@ async function loadStudy(){
  const res=await fetch('/api/study',{cache:'no-store'})
  if(!res.ok)throw Error()
  const k=await res.json()
- if(!k){$('learnState').textContent='Ожидание первой свечи';return}
+ if(!k){$('g2report').textContent='Ожидание первой свечи';$('learnState').textContent='Ожидание первой свечи';return}
  if(!$('student').options.length)$('student').innerHTML=s.bots.map((b,i)=>'<option value="'+i+'">'+b.name+'</option>').join('')
  const stale=Date.now()/1000-k.time>210
  $('learnState').className=stale?'down end':'up end'
  $('learnState').textContent=(stale?'Данные устарели':'● Обучение')+' · '+dt(k.time)+' UTC'
- knowledge=k;paintStudy()
- }catch{$('learnState').textContent='Архив недоступен · проверь соединение';$('learnState').className='down end'}
+ knowledge=k;paintStudy();paint2()
+ }catch{$('g2time').textContent='Обновление не удалось';$('learnState').textContent='Архив недоступен · проверь соединение';$('learnState').className='down end'}
  finally{reading=false}
 }
 document.querySelectorAll('#studyMenu button').forEach((el,j)=>el.onclick=()=>openPane(j))
