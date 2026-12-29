@@ -70,13 +70,53 @@ header nav a:active{background:#1b3d39}
  #nextLeague section b{font-size:15px}
  #leagueMode button{font-size:13px}
 }
+#outcomes{font-variant-numeric:tabular-nums;line-height:1.55}
+#outcomes h2{margin:0}
+#outcomes .end,#outcomes a{color:#a7bfd6}
+#outcomes .notice{color:#ffce86;margin:10px 0 20px}
+#outcomes .filters,#histTF{display:flex;align-items:end;flex-wrap:wrap;gap:10px}
+#outcomes label{flex:1}
+#outcomes select{display:block;width:100%;margin-top:5px;color:#ecf4ff;font-size:14px;min-height:44px}
+#histTF{gap:5px;flex:1;flex-wrap:nowrap}
+#histTF button{flex:1;white-space:nowrap;min-height:44px;padding:8px}
+#outcomes .results{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
+#outcomes .result{background:#0b131e;border:1px solid #29394b;padding:16px;border-radius:12px}
+#outcomes .result b{font-size:24px;display:block;margin:4px 0 10px}
+#outcomes .stat{display:flex;justify-content:space-between;gap:6px;color:#a6bad1;font-size:13px;margin:5px 0}
+#outcomes .stat span{color:#edf3fc}
+#outcomes summary{color:#76eac3}
+#outcomes .notes{color:#a6bad1;font-size:13px}
+@media(max-width:800px){
+ #outcomes .results{grid-template-columns:1fr;gap:8px;margin:12px 0}
+ #outcomes .result{padding:10px 12px}
+ #outcomes .result b{font-size:18px;margin:0}
+ #outcomes .result .row{justify-content:space-between}
+ #outcomes .filters label,#histTF{flex:1 1 100%}
+ #leagueMode button{padding:5px 3px;line-height:1.25}
+ #outcomes .end{margin:0;font-size:12px}
+ #outcomes select{font-size:16px}
+}
 </style><header><strong><i>◢</i> VECTOR</strong><nav aria-label="Разделы"><a href="arena.html" aria-current="page">Арена</a><a href="index.html#market" data-tab="0">Терминал</a><a href="index.html#lab-view" data-tab="1">Лаборатория</a><a href="index.html#journal" data-tab="2">Журнал</a></nav><small class="end up">PAPER ONLY · BTC/USD</small><button onclick="logout()">Выйти</button></header><script>
 async function logout(){const r=await fetch('/auth/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});if(r.ok)location.replace('/');else alert('Не удалось выйти. Повтори попытку.')}
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 setTimeout(()=>location.reload(),43200000)
-document.addEventListener('visibilitychange',async()=>{if(!document.hidden){try{if((await fetch('/api/league')).status===401)location.reload()}catch{}}})
+document.addEventListener('visibilitychange',async()=>{if(!document.hidden&&$('outcomes').hidden){try{if((await fetch('/api/league')).status===401)location.reload()}catch{}}})
 </script>
-<main><div class="row"><h1>Лига стратегий</h1><small id="status" class="end">Подключение…</small><button onclick="sync()">↻ Обновить</button></div><div class="row" id="leagueMode"><button onclick="switchLeague(false)">I · Арена и Академия</button><button onclick="switchLeague(true)">II · Long / Short</button></div>
+<main><div class="row"><h1>Лига стратегий</h1><small id="status" class="end">Подключение…</small><button onclick="sync()">↻ Обновить</button></div><div class="row" id="leagueMode"><button onclick="switchLeague(false)">I · Арена и Академия</button><button onclick="switchLeague(true)">II · Long / Short</button><button onclick="switchLeague(2)">III · Архив</button></div>
+<div id="outcomes" hidden>
+<article>
+<div class="row"><h2>Прогноз полной сделки</h2><span class="end">Архив · Bitstamp BTC/USD</span></div>
+<p class="notice">Выборки недостаточно во всех 64 сравнениях. Обе модели остались в эксперименте.</p>
+<div class="filters"><label>Период данных · 2026 UTC<select id="histPeriod"><option value="E">11 фев — 22 мая</option><option value="F" selected>22 мая — 30 авг</option></select></label>
+<label>Комиссия за сторону<select id="histFee"><option value="15">0,15%</option><option value="30">0,30% · стресс</option></select></label>
+<div id="histTF" role="group" aria-label="Интервал в минутах"></div></div>
+<div id="histResult" aria-live="polite"></div>
+<details><summary>Как считали результат</summary>
+<p>Каждый вариант стартовал с 10 счетами по $10 000. Из 100 суток около 14 ушло на прогрев. Периоды запускались с нуля. Поколение II пересчитано на том же архиве. Суммы включают оценку выхода из открытых позиций. Просадка рассчитана по минутной стоимости портфеля.</p>
+<p>R равен риску до исходного стопа с обеими комиссиями. Первая модель входит при прогнозе чистой прибыли выше 0,05 R. Вторая предварительно вычитает четверть ожидаемого убытка. Правила выхода одинаковые. Для проверки нужно минимум 100 закрытий у каждого участника пары, 12 полных недель и 8 активных недель. При двойной комиссии меняется и фильтр диапазона.</p>
+<p>Теневые сделки открывались по подходящим сигналам даже при отказе модели. Они могут пересекаться. Модель училась после закрытия. Исторических RSS, спреда, проскальзывания и финансирования нет. На свечах без объёма сделки не исполнялись.</p>
+<small>Архив минутных свечей · <a href="https://github.com/ff137/bitstamp-btcusd-minute-data/tree/ac496cb5b69be060c43a38f6336570c2dd87d1ad" target="_blank" rel="noopener noreferrer">ff137 / Bitstamp</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · выборка и расчёты Vector Lab</small>
+</details></article></div>
 <div id="nextLeague" hidden>
 <div id="intervals"></div>
 <article><div class="row"><h2>Поколение II</h2><small id="g2time" class="end"></small></div>
@@ -241,13 +281,47 @@ function paintStudy(){
  }
 }
 let interval2=5
-function switchLeague(second){
- $('classic').hidden=second;$('nextLeague').hidden=!second
+// Fixed Bitstamp replay. Each arm stores net USD, fees USD, DD %, closes and opens.
+const archiveRows={"E15_5":[13901,0,[-10882.96,11346.46,10.895,1621,1621],[0,0,0,0,0],[0,0,0,0,0]],"E15_15":[11921,0,[-12406.77,11852.7,12.667,1700,1700],[0,0,0,0,0],[0,0,0,0,0]],"E15_30":[7461,0,[-9815.72,10188.6,10.24,1436,1436],[19.49,7.45,0.013,1,1],[0,0,0,0,0]],"E15_60":[4047,0,[-8345.7,6115.22,8.583,864,864],[-93.42,112.19,0.309,15,15],[115.63,67.15,0.177,9,9]],"E30_5":[3648,0,[-8402.53,8449.15,8.403,596,596],[0,0,0,0,0],[0,0,0,0,0]],"E30_15":[6671,0,[-13204.67,12084.49,13.26,868,868],[0,0,0,0,0],[0,0,0,0,0]],"E30_30":[5986,0,[-12528.98,13217.46,12.795,946,946],[0,0,0,0,0],[0,0,0,0,0]],"E30_60":[3686,0,[-10971.68,9054.49,11.124,646,646],[0,0,0,0,0],[0,0,0,0,0]],"F15_5":[11454,0,[-10166.2,10812.01,10.215,1538,1538],[0,0,0,0,0],[0,0,0,0,0]],"F15_15":[10351,0,[-9620.86,11085.08,9.811,1574,1574],[-40.12,7.54,0.04,1,1],[0,0,0,0,0]],"F15_30":[7127,13,[-9625.24,9014.27,9.835,1273,1274],[0,0,0,0,0],[0,0,0,0,0]],"F15_60":[3909,3,[-6191.8,6099.26,6.539,847,849],[-1496.12,610.79,1.582,82,82],[-1111.87,372.56,1.202,50,50]],"F30_5":[3317,0,[-8518.42,8706.21,8.559,613,613],[0,0,0,0,0],[0,0,0,0,0]],"F30_15":[5053,0,[-10550.86,12426.86,10.596,888,888],[0,0,0,0,0],[0,0,0,0,0]],"F30_30":[5102,0,[-11781.22,11186.98,11.904,799,799],[0,0,0,0,0],[0,0,0,0,0]],"F30_60":[3558,0,[-10220.18,10308.71,10.463,735,735],[100.06,89.28,0.095,6,6],[92.93,44.45,0.095,3,3]]}
+let archiveMinutes=60
+for(const minutes of [5,15,30,60]){
+ const button=document.createElement('button')
+ button.textContent=minutes+' мин'
+ button.onclick=()=>{archiveMinutes=minutes;renderArchive()}
+ $('histTF').append(button)
+}
+$('histFee').onchange=$('histPeriod').onchange=renderArchive
+function renderArchive(){
+ const period=$('histPeriod').value
+ const [settled,censored,...arms]=archiveRows[period+$('histFee').value+'_'+archiveMinutes]
+ for(const el of $('histTF').children){
+  const active=parseInt(el.textContent,10)===archiveMinutes
+  el.classList.toggle('on',active)
+  el.setAttribute('aria-pressed',String(active))
+ }
+ const num=(v,d=2)=>v.toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d})
+ const stat=(k,v)=>'<div class="stat">'+k+'<span>'+v+'</span></div>'
+ const names=['Поколение II','Прогноз прибыли','С учётом риска']
+ const cards=arms.map(([net,fees,dd,closed,opened],i)=>{
+  const change=opened?(net>0?'+':'')+num(net/1000)+'%':'Без входов'
+  return '<div class="result"><div class="row">'+names[i]+'<b class="'+(net<0?'down':net>0?'up':'dim')+'">'+change+'</b></div>'+
+   stat('Чистый итог',num(net)+' $')+stat('Комиссии',num(fees)+' $')+stat('Макс. просадка',num(dd)+'%')+stat('Закрытые сделки',num(closed,0))+'</div>'
+ }).join('')
+ $('histResult').innerHTML='<div class="results">'+cards+'</div><div class="notes">Оценка с '+(period==='E'?'25 февраля':'5 июня')+' · Завершено теневых сделок '+num(settled,0)+' · Осталось открытыми '+censored+'</div>'
+}
+
+function switchLeague(second,remember=true){
+ const archive=second===2,mode=Number(second),wasArchive=!$('outcomes').hidden
+ $('outcomes').hidden=!archive
+ $('status').hidden=archive
+ $('status').nextElementSibling.hidden=archive
+ if(remember)history.replaceState(null,'',location.pathname+location.search+['#classic','#second','#outcomes'][mode])
+ $('classic').hidden=mode!==0;$('nextLeague').hidden=mode!==1
  document.querySelectorAll('#leagueMode button').forEach((el,i)=>{
- const active=!!i===second
+ const active=i===mode
  el.classList.toggle('on',active);el.setAttribute('aria-pressed',String(active))
  })
- if(second)paint2()
+ if(archive)renderArchive();else {if(second)paint2();if(wasArchive)sync()}
 }
 const avg2=(frame,key)=>frame.pairs.reduce((v,p)=>v+p[key].value,0)/100000-1
 const delta2=d=>'<span class="'+(d<0?'down':'up')+'">'+(d>0?'+':'')+(100*d).toFixed(2)+' п.п.</span>'
@@ -278,7 +352,9 @@ function paint2(){
  $('g2report').innerHTML='<p class="dim">'+note+'</p>'+stats+explain+pairs
  $('g2log').innerHTML=g.log.filter(e=>e.minutes===interval2).slice(0,12).map(e=>'<p><b>'+f.pairs[e.i].name+' · '+(e.adaptive?'II':'Контроль')+' · '+(e.side>0?'Long':'Short')+'</b> · <span class="'+(e.pnl>=0?'up':'down')+'">'+usd(e.pnl)+'</span><small>'+dt(e.t)+' UTC · '+e.why+' · '+usd(e.entry)+' → '+usd(e.out)+' · расходы '+usd(e.fees)+'</small></p>').join('')||'<p class="dim">В последних 80 закрытиях нет сделок этого периода.</p>'
 }
-switchLeague(location.hash==='#classic'?false:true)
+function showLeagueHash(){switchLeague(location.hash==='#outcomes'?2:location.hash!=='#classic',false)}
+window.addEventListener('hashchange',showLeagueHash)
+showLeagueHash()
 
 async function loadStudy(){
  if(reading||$('exportStatus')&&$('exportStatus').previousElementSibling.disabled)return
@@ -298,5 +374,5 @@ async function loadStudy(){
 }
 document.querySelectorAll('#studyMenu button').forEach((el,j)=>el.onclick=()=>openPane(j))
 async function sync(){try{let r=await fetch('/api/league',{cache:'no-store'});if(r.status===401)return location.reload();if(!r.ok)throw Error();s=await r.json();$('venue').textContent=s.source||'BTC/USD';paint();loadStudy();let stale=Date.now()/1000-s.time>210;$('status').className='end '+(stale?'down':'up');$('status').textContent=s.time?(stale?'Данные устарели · ':'● Свеча · ')+dt(s.time)+' UTC':'Ожидание первого запуска'}catch{$('status').textContent='Нет связи с сервером лиги';$('status').className='end down'}}
-sync();setInterval(sync,60000)
+if($('outcomes').hidden)sync();setInterval(()=>{if($('outcomes').hidden)sync()},60000)
 </script></html>
